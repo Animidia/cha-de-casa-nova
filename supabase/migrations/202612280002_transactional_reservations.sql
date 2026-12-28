@@ -26,8 +26,8 @@ begin
   if length(v_name) not between 2 and 120 then
     raise exception 'Informe um nome entre 2 e 120 caracteres.';
   end if;
-  if p_quantity is null or p_quantity < 1 or p_quantity > 10 then
-    raise exception 'Quantidade inválida.';
+  if p_quantity is distinct from 1 then
+    raise exception 'Cada confirmação reserva uma unidade por vez.';
   end if;
 
   select * into v_gift
