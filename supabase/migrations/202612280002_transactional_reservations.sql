@@ -8,10 +8,13 @@ grant select on public.gift_categories, public.gifts to anon, authenticated;
 -- A função é o único caminho de escrita público. SECURITY DEFINER é necessário
 -- porque anon não recebe INSERT/UPDATE direto nas tabelas. O corpo é restrito,
 -- valida entradas, bloqueia a linha do presente e só grava uma reserva.
-create or replace function public.reserve_gift(
+create schema if not exists private;
+
+-- Implementação privilegiada em schema NÃO exposto pela Data API.
+create or replace function private.reserve_gift_internal(
   p_gift_id uuid,
   p_guest_name text,
-  p_quantity integer default 1
+  p_quantity integer
 )
 returns uuid
 language plpgsql
@@ -55,8 +58,26 @@ begin
 end;
 $$;
 
-revoke all on function public.reserve_gift(uuid,text,integer) from public;
-revoke all on function public.reserve_gift(uuid,text,integer) from authenticated;
+revoke all on function private.reserve_gift_internal(uuid,text,integer) from public;
+grant usage on schema private to anon;
+grant execute on function private.reserve_gift_internal(uuid,text,integer) to anon;
+
+-- Endpoint RPC público sem privilégios próprios: apenas encaminha para a
+-- rotina privada, que valida todos os parâmetros e serializa reservas por linha.
+create or replace function public.reserve_gift(
+  p_gift_id uuid,
+  p_guest_name text,
+  p_quantity integer default 1
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.reserve_gift_internal(p_gift_id,p_guest_name,p_quantity)
+$$;
+
+revoke all on function public.reserve_gift(uuid,text,integer) from public, authenticated;
 grant execute on function public.reserve_gift(uuid,text,integer) to anon;
 
 -- Seed idempotente: presentes repetíveis têm quantidade maior que 1.
