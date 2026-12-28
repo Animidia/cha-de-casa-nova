@@ -1,53 +1,72 @@
-import { useState } from 'react'
-import { ArrowRight, Heart, Search, X } from 'lucide-react'
-import './styles.css'
+import { useEffect, useMemo, useState } from 'react'
+import { ArrowRight, Heart, Search, X, RefreshCw } from 'lucide-react'
+import { isSupabaseConfigured, supabase } from './lib/supabase'
 
-const items = [
-  ['Airfryer tipo forno','Eletrodomésticos','Para nossas receitas.'],
-  ['Liquidificador','Eletrodomésticos','Um essencial para a cozinha.'],
-  ['Chaleira elétrica','Eletrodomésticos','Para nossos momentos de café.'],
-  ['Sanduicheira','Eletrodomésticos','Praticidade para o dia a dia.'],
-  ['Micro-ondas','Eletrodomésticos','Mais praticidade para a rotina.'],
-  ['Jogo de panelas','Cozinha','Para preparar muitas histórias.'],
-  ['Utensílios de cozinha','Cozinha','Conchas, espátulas e similares.'],
-  ['Pratos brancos','Mesa posta','Conjunto ou unidades.'],
-  ['Talheres sem cabo','Mesa posta','Para servir com carinho.'],
-  ['Xícaras brancas','Mesa posta','Para compartilhar um café.'],
-  ['Copos de vidro','Mesa posta','Conjunto ou unidades.'],
-  ['Jarra de suco','Mesa posta','Para receber com carinho.'],
-  ['Roupa de cama de casal','Quarto & banho','Conforto para nosso cantinho.'],
-  ['Travesseiro','Quarto & banho','Um toque a mais de aconchego.'],
-  ['Almofadas de sofá','Sala','Para deixar a sala acolhedora.'],
-  ['Tapete','Sala','Para completar nosso espaço.'],
-  ['Ventilador','Conforto','Para os dias mais quentes.'],
-  ['Kit de limpeza','Organização','Vassoura, rodo, balde e panos.'],
-  ['Varal de roupas','Lavanderia','Para organizar a lavanderia.'],
-  ['Ferro de passar','Lavanderia','Um aliado na rotina.']
-] as const
+type Gift = { id:string; name:string; description:string|null; quantity_total:number; quantity_reserved:number; is_active:boolean; category: { name:string } | null }
+type Ticket = { guest:string; gift:string; reservationId:string }
 
 export default function App() {
+  const [gifts,setGifts] = useState<Gift[]>([])
   const [filter,setFilter] = useState('Todos')
   const [search,setSearch] = useState('')
-  const [chosen,setChosen] = useState<string | null>(null)
-  const [name,setName] = useState('')
-  const [ticket,setTicket] = useState<{name:string;gift:string}|null>(null)
-  const categories = ['Todos',...Array.from(new Set(items.map(x=>x[1])))]
-  const visible = items.filter(x=>(filter==='Todos'||x[1]===filter)&&x[0].toLowerCase().includes(search.toLowerCase()))
+  const [selected,setSelected] = useState<Gift|null>(null)
+  const [guest,setGuest] = useState('')
+  const [ticket,setTicket] = useState<Ticket|null>(null)
+  const [loading,setLoading] = useState(true)
+  const [saving,setSaving] = useState(false)
+  const [error,setError] = useState('')
+  const [notice,setNotice] = useState('')
+
+  async function loadGifts() {
+    if (!supabase) { setLoading(false); return }
+    const { data, error: loadError } = await supabase.from('gifts')
+      .select('id,name,description,quantity_total,quantity_reserved,is_active,category:gift_categories(name)')
+      .eq('is_active',true).order('name')
+    if (loadError) setError('Não foi possível carregar os presentes. Confira se a migração BUILD 002 já foi aplicada.')
+    else { setGifts((data ?? []) as unknown as Gift[]); setError('') }
+    setLoading(false)
+  }
+
+  useEffect(() => {
+    void loadGifts()
+    if (!supabase) return
+    const channel = supabase.channel('public-gifts-live')
+      .on('postgres_changes',{event:'*',schema:'public',table:'gifts'},()=>{ void loadGifts() })
+      .subscribe()
+    return () => { void supabase.removeChannel(channel) }
+  }, [])
+
+  const categories = useMemo(()=>['Todos',...Array.from(new Set(gifts.map(g=>g.category?.name).filter((x):x is string=>Boolean(x))))],[gifts])
+  const visible = gifts.filter(g=>(filter==='Todos'||g.category?.name===filter)&&g.name.toLowerCase().includes(search.toLowerCase()))
+  const availableTotal = gifts.reduce((sum,g)=>sum+g.quantity_total-g.quantity_reserved,0)
+
+  async function reserve() {
+    if (!supabase || !selected || guest.trim().length<2) return
+    setSaving(true); setError(''); setNotice('')
+    const { data, error: reserveError } = await supabase.rpc('reserve_gift',{p_gift_id:selected.id,p_guest_name:guest.trim(),p_quantity:1})
+    setSaving(false)
+    if (reserveError) { setError(reserveError.message.includes('unidades') ? 'Esse presente acabou de ser reservado por outra pessoa. Atualizamos a lista.' : reserveError.message); await loadGifts(); return }
+    setTicket({guest:guest.trim(),gift:selected.name,reservationId:String(data)})
+    setSelected(null); setGuest('')
+    setNotice('Reserva confirmada! Seu bilhete está pronto.')
+    await loadGifts()
+  }
+
   return <main>
     <nav><a className="brand" href="#"><span className="monogram">T<span>&</span>M</span> TAYANNE & MIKAEL</a><a href="#presentes">Lista de presentes <ArrowRight size={15}/></a></nav>
-    <header className="hero">
-      <div><small className="eyebrow">UM NOVO CAPÍTULO, UM LAR PARA CHAMAR DE NOSSO</small><h1>Nosso novo lar,<br/><em>novas histórias.</em></h1>
-      <p>Cada detalhe ganha significado quando compartilhado com pessoas especiais. Queremos celebrar esse começo ao lado de quem faz parte da nossa história.</p>
-      <a className="cta" href="#presentes">Escolher um presente <ArrowRight size={16}/></a>
-      <div className="details"><span><small>DATA</small>08 janeiro 2027</span><span><small>LOCAL</small>Condomínio Ferrazzi · São Luís/MA</span></div></div>
-      <div className="art"><div className="sun"></div><div className="vase">✳</div><i>um cantinho feito de afeto</i></div>
-    </header>
+    <header className="hero"><div><small className="eyebrow">UM NOVO CAPÍTULO, UM LAR PARA CHAMAR DE NOSSO</small><h1>Nosso novo lar,<br/><em>novas histórias.</em></h1><p>Cada detalhe ganha significado quando compartilhado com pessoas especiais. Queremos celebrar esse começo ao lado de quem faz parte da nossa história.</p><a className="cta" href="#presentes">Escolher um presente <ArrowRight size={16}/></a><div className="details"><span><small>DATA</small>08 janeiro 2027</span><span><small>LOCAL</small>Condomínio Ferrazzi · São Luís/MA</span></div></div><div className="art"><div className="sun"/><div className="vase">✳</div><i>um cantinho feito de afeto</i></div></header>
     <section className="note"><Heart size={17}/><p>Cada pessoa foi escolhida a dedo para fazer parte da construção do nosso cantinho. Será uma alegria celebrar esse momento com você!</p><small>Com carinho, Tayanne & Mikael</small></section>
-    <section id="presentes" className="catalog"><div className="heading"><div><small className="eyebrow">COMO VOCÊ PODE PARTICIPAR</small><h2>Lista de <em>presentes</em></h2><p>Escolha um mimo para fazer parte do nosso novo lar.</p></div><strong>20 <small>ideias para nosso lar</small></strong></div>
+    <section id="presentes" className="catalog"><div className="heading"><div><small className="eyebrow">COMO VOCÊ PODE PARTICIPAR</small><h2>Lista de <em>presentes</em></h2><p>Escolha um mimo para fazer parte do nosso novo lar.</p></div><strong>{availableTotal}<small>unidades disponíveis</small></strong></div>
     <div className="filters"><label><Search size={16}/><input placeholder="Buscar presente..." value={search} onChange={e=>setSearch(e.target.value)}/></label><div>{categories.map(c=><button className={filter===c?'active':''} key={c} onClick={()=>setFilter(c)}>{c}</button>)}</div></div>
-    <div className="grid">{visible.map((x,i)=><article key={x[0]}><div className="visual"><span>{['✳','◌','♨','▤','▦','◉','⌁','◯'][i%8]}</span><small>{x[1]}</small></div><section><h3>{x[0]}</h3><p>{x[2]}</p><button onClick={()=>setChosen(x[0])}>Escolher <ArrowRight size={14}/></button></section></article>)}</div></section>
+    {!isSupabaseConfigured&&<div className="status">A conexão com o catálogo está aguardando as variáveis do Supabase no Cloudflare Pages.</div>}
+    {loading&&<div className="status"><RefreshCw size={15}/> Carregando presentes…</div>}
+    {!loading&&isSupabaseConfigured&&gifts.length===0&&!error&&<div className="status">O catálogo ainda está vazio. Aplique as migrações e os dados iniciais da BUILD 002.</div>}
+    {error&&<div className="status error">{error}</div>}{notice&&<div className="status">{notice}</div>}
+    <div className="grid">{visible.map((g,i)=>{const left=g.quantity_total-g.quantity_reserved;return <article key={g.id}><div className="visual"><span>{['✳','◌','♨','▤','▦','◉','⌁','◯'][i%8]}</span><small>{g.category?.name??'Casa'}</small></div><section><h3>{g.name}</h3><p>{g.description??'Um presente para nosso novo lar.'}</p><div className="gift-action"><small className={left?'stock':'sold'}>{left?g.quantity_total>1?left+' de '+g.quantity_total+' disponíveis':'Disponível':'Já escolhido ♡'}</small><button disabled={left<1} onClick={()=>setSelected(g)}>{left?'Escolher':'Esgotado'} <ArrowRight size={14}/></button></div></section></article>})}</div>
+    {!loading&&visible.length===0&&gifts.length>0&&<div className="status">Nenhum presente encontrado nessa busca.</div>}
+    </section>
     <footer><div className="monogram">T<span>&</span>M</div><p>Um lar se constrói com amor — e com pessoas especiais.</p><small>TAYANNE & MIKAEL · 08.01.2027</small></footer>
-    {chosen&&<div className="overlay" onClick={()=>setChosen(null)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setChosen(null)}><X/></button><small className="eyebrow">UMA ESCOLHA CHEIA DE CARINHO</small><h2>{chosen}</h2><p>Informe seu nome para gerar um bilhete de compromisso.</p><input value={name} onChange={e=>setName(e.target.value)} placeholder="Seu nome"/><button className="cta full" disabled={!name.trim()} onClick={()=>{setTicket({name:name.trim(),gift:chosen});setChosen(null);setName('')}}>Confirmar escolha <ArrowRight size={15}/></button><small className="disclaimer">Demonstração visual: reservas ainda não estão conectadas ao banco.</small></div></div>}
-    {ticket&&<div className="overlay" onClick={()=>setTicket(null)}><div className="modal ticket" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setTicket(null)}><X/></button><Heart/><small className="eyebrow">UM PRESENTE, UM GESTO DE AFETO</small><h2>Combinado,<br/><em>{ticket.name}!</em></h2><p>Você escolheu presentear Tayanne & Mikael com:</p><h3>{ticket.gift}</h3><p>Chá de Casa Nova · 08 de janeiro de 2027</p><button className="cta full" onClick={()=>window.print()}>Imprimir / salvar bilhete</button></div></div>}
+    {selected&&<div className="overlay" onClick={()=>!saving&&setSelected(null)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setSelected(null)} disabled={saving}><X/></button><small className="eyebrow">UMA ESCOLHA CHEIA DE CARINHO</small><h2>{selected.name}</h2><p>{selected.description??'Informe seu nome para reservar este presente.'}</p><label className="field-label">Seu nome</label><input value={guest} onChange={e=>setGuest(e.target.value)} placeholder="Como podemos te chamar?"/>{error&&<div className="inline-error">{error}</div>}<button className="cta full" disabled={saving||guest.trim().length<2} onClick={()=>void reserve()}>{saving?'Confirmando…':'Confirmar presente'} <ArrowRight size={15}/></button><small className="disclaimer">A reserva é confirmada pelo banco de dados e a disponibilidade é atualizada para todos.</small></div></div>}
+    {ticket&&<div className="overlay" onClick={()=>setTicket(null)}><div className="modal ticket" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setTicket(null)}><X/></button><Heart/><small className="eyebrow">UM PRESENTE, UM GESTO DE AFETO</small><h2>Combinado,<br/><em>{ticket.guest}!</em></h2><p>Você escolheu presentear Tayanne & Mikael com:</p><h3>{ticket.gift}</h3><p>Chá de Casa Nova · 08 de janeiro de 2027</p><small className="receipt">Comprovante {ticket.reservationId.slice(0,8).toUpperCase()}</small><button className="cta full" onClick={()=>window.print()}>Imprimir / salvar bilhete</button></div></div>}
   </main>
 }
