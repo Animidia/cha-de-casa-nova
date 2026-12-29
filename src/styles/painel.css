@@ -1,0 +1,32 @@
+.painel { max-width: 76rem; margin: auto; padding: 1.5rem var(--margem) 5rem; font-size: 1rem; }
+.painel > header { display: flex; align-items: center; gap: 1.25rem; padding-bottom: 1.5rem; }
+.painel > header .link { margin-left: auto; }
+.painel h1 { font-size: 1.75rem; color: var(--oliva-texto); }
+.painel h2 { font-size: 2.4rem; }
+.painel > nav { display: flex; gap: 1.5rem; overflow-x: auto; border-bottom: var(--fio); margin-bottom: 2rem; }
+.painel > nav button { flex: none; min-height: 3rem; font-weight: 600; color: var(--oliva-texto); border-bottom: 2px solid transparent; }
+.painel > nav button[aria-pressed='true'] { color: var(--mata); border-color: var(--mata); }
+.painel section { display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 1fr); }
+.painel .entrar, .painel .editor { max-width: 28rem; }
+.painel .campo input, .painel .campo select, .painel .campo textarea { font: 500 1rem/1.4 var(--sans); min-height: 2.75rem; }
+.barra { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: end; }
+.barra .campo { flex: 1 1 10rem; max-width: 18rem; margin: 0; }
+.tabela { overflow-x: auto; }
+.painel table { width: 100%; border-collapse: collapse; }
+.painel th, .painel td { text-align: left; vertical-align: top; padding: .7rem 1rem .7rem 0; border-bottom: var(--fio); font-weight: 450; }
+.painel td, .painel thead th { font-size: var(--t-nota); white-space: nowrap; }
+.painel tbody th { font-weight: 650; min-width: 10rem; }
+.painel thead th { color: var(--oliva-texto); }
+.painel td .link { min-height: 1.6rem; }
+.painel td.longo { white-space: normal; min-width: 14rem; }
+.botoes .link + .link { margin-left: 1rem; }
+.apagado { color: var(--oliva-texto); text-decoration: line-through; }
+.apagado .link { text-decoration: underline; }
+.totais { display: flex; flex-wrap: wrap; gap: 1rem 4rem; }
+.totais dd { font: 400 2.75rem/1.1 var(--serifa); }
+.recados { display: grid; }
+.recados li { display: grid; gap: .6rem; padding: 1.5rem 0; border-bottom: var(--fio); max-width: 46rem; }
+.recado-texto { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ajustes { max-width: 40rem; }
+.ajustes fieldset { border: 0; border-top: var(--fio); padding: 1.5rem 0; display: grid; gap: 1rem; min-width: 0; }
+.ajustes legend { font: 400 1.75rem/1 var(--serifa); padding: 0 1rem 0 0; }

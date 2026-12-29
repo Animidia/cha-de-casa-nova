@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { deLinha, type Presente } from '../lib/presentes'
+import { semMigracao } from '../lib/api'
+import { deLinha, type Linha, type Presente } from '../lib/presentes'
 
 export type Estado = 'carregando' | 'pronto' | 'erro' | 'desconectado'
 
@@ -15,9 +16,12 @@ export function useCatalogo() {
   const recarregar = useCallback(async () => {
     if (!supabase) return
     const n = ++pedido.current
-    const { data, error } = await supabase.from('gifts')
-      .select('id,name,description,quantity_total,quantity_reserved,is_active,category:gift_categories(name,sort_order)')
+    const cliente = supabase
+    const ler = (extras: string) => cliente.from('gifts')
+      .select(`id,name,description,quantity_total,quantity_reserved,is_active,${extras}category:gift_categories(name,sort_order)`)
       .eq('is_active', true).order('name')
+    let { data, error } = await ler('room,price_cents,')
+    if (semMigracao(error)) ({ data, error } = await ler('')) // banco ainda sem as colunas novas
     if (n !== pedido.current) return // chegou uma leitura mais nova
     if (error) {
       if (temDados.current) setDesatualizado(true)
@@ -25,7 +29,7 @@ export function useCatalogo() {
       return
     }
     temDados.current = true
-    setPresentes((data as unknown as Parameters<typeof deLinha>[0][]).map(deLinha)
+    setPresentes((data as unknown as Linha[]).map(deLinha)
       .sort((a, b) => a.ordem - b.ordem || a.nome.localeCompare(b.nome, 'pt-BR')))
     setEstado('pronto'); setDesatualizado(false)
   }, [])

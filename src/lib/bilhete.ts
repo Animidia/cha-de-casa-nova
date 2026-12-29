@@ -1,64 +1,75 @@
-import { evento } from '../config/evento'
-import { imagemDe, pecaDe } from './presentes'
+import { codigo, dataCurta, reais } from './formato'
 
-export type Bilhete = { reservaId: string; convidado: string; presenteId: string; presente: string }
-const CHAVE = 'cha-tm-bilhetes'
+export type DadosBilhete = { tipo: 'gift' | 'money'; id: string; convidado: string; data: string; presente?: string; centavos?: number }
 
-export const codigo = (b: Bilhete) => b.reservaId.slice(0, 8).toUpperCase()
-
-/** Guarda os bilhetes só neste aparelho, para o convidado poder reabri-los. */
-export function lerBilhetes(): Bilhete[] {
-  try { const v = JSON.parse(localStorage.getItem(CHAVE) ?? '[]'); return Array.isArray(v) ? v : [] } catch { return [] }
+export const TEXTO = {
+  gift: { titulo: 'Um pedacinho do nosso lar.', corpo: ['Obrigado por fazer parte dessa história!', 'Sua escolha foi recebida com muito carinho. Em breve, esse presente fará parte de um cantinho especial do nosso novo lar.'] },
+  money: { titulo: 'Você ajudou a construir nosso sonho.', corpo: ['Obrigado por contribuir com um pedacinho do nosso novo lar. Seu carinho fará parte dessa nova etapa e estará presente em cada cantinho da nossa história.'] },
 }
-export function guardarBilhete(b: Bilhete): Bilhete[] {
-  const lista = [...lerBilhetes().filter(x => x.reservaId !== b.reservaId), b]
-  try { localStorage.setItem(CHAVE, JSON.stringify(lista)) } catch { /* navegação privada: segue sem guardar */ }
-  return lista
-}
+export const linhasDo = (b: DadosBilhete): [string, string][] => [
+  ['Nome', b.convidado],
+  b.tipo === 'gift' ? ['Presente', b.presente ?? ''] : ['Valor confirmado', reais(b.centavos ?? 0)],
+  ['Data', dataCurta(b.data)],
+  [b.tipo === 'gift' ? 'Código da reserva' : 'Código da contribuição', codigo(b.id)],
+]
 
-function quebrar(ctx: CanvasRenderingContext2D, texto: string, max: number): string[] {
-  const linhas: string[] = []; let atual = ''
-  for (const p of texto.split(' ')) {
-    const t = atual ? `${atual} ${p}` : p
-    if (ctx.measureText(t).width > max && atual) { linhas.push(atual); atual = p } else atual = t
-  }
-  return [...linhas, atual]
-}
-
-/** Desenha o bilhete como imagem PNG. */
-export async function imagemDoBilhete(b: Bilhete): Promise<Blob> {
+const L = 1240, A = 1754 // proporção de uma folha A5
+async function desenhar(b: DadosBilhete): Promise<HTMLCanvasElement> {
   const S = '"Instrument Serif", serif', N = '"Manrope Variable", sans-serif'
-  await Promise.all([document.fonts.load(`80px ${S}`), document.fonts.load(`500 30px ${N}`)])
-  const c = document.createElement('canvas'); c.width = 1080; c.height = 1620
-  const x = c.getContext('2d')!
-  x.fillStyle = '#f7f4ec'; x.fillRect(0, 0, 1080, 1620)
-  const peca = pecaDe(b.presente)
-  x.fillStyle = '#b8b79c'; x.fillRect(0, 0, 1080, 760)
-  if (peca) {
-    const im = new Image(); im.src = imagemDe(peca, 'salvia')
-    try { await im.decode(); const h = im.width * 760 / 1080; x.drawImage(im, 0, (im.height - h) / 2, im.width, h, 0, 0, 1080, 760) } catch { /* fica a cor */ }
+  await Promise.all([document.fonts.load(`80px ${S}`), document.fonts.load(`italic 60px ${S}`), document.fonts.load(`500 30px ${N}`)])
+  const c = document.createElement('canvas'); c.width = L; c.height = A
+  const x = c.getContext('2d')!, M = 130
+  x.fillStyle = '#f8f3e8'; x.fillRect(0, 0, L, A)
+  x.globalAlpha = .05; x.fillStyle = '#7a6a4a'
+  for (let i = 0; i < 9000; i++) x.fillRect((i * 7919) % L, (i * 104729) % A, 2 + i % 3, 1)
+  x.globalAlpha = 1; x.strokeStyle = '#a4b29a'; x.lineWidth = 2; x.strokeRect(54, 54, L - 108, A - 108)
+  const casa = new Image(); casa.src = '/img/casa.webp'
+  try { await casa.decode(); const w = 760; x.drawImage(casa, (L - w) / 2, 110, w, w * casa.height / casa.width) } catch { /* segue sem a ilustração */ }
+  let y = 700
+  const texto = (t: string, fonte: string, alt: number, cor: string) => {
+    x.font = fonte; x.fillStyle = cor; let l = ''
+    for (const p of t.split(' ')) { const n = l ? `${l} ${p}` : p; if (l && x.measureText(n).width > L - 2 * M) { x.fillText(l, M, y); y += alt; l = p } else l = n }
+    x.fillText(l, M, y); y += alt
   }
-  x.fillStyle = '#25372d'; x.textBaseline = 'alphabetic'
-  let y = 880
-  const bloco = (rotulo: string, valor: string, tam: number) => {
-    x.font = `500 28px ${N}`; x.fillStyle = '#5d6549'; x.fillText(rotulo, 80, y); y += tam * .98
-    x.font = `${tam}px ${S}`; x.fillStyle = '#25372d'
-    for (const l of quebrar(x, valor, 920).slice(0, 2)) { x.fillText(l, 80, y); y += tam }
-    y += 26
+  texto(TEXTO[b.tipo].titulo, `92px ${S}`, 90, '#263b32'); y += 14
+  for (const p of TEXTO[b.tipo].corpo) { texto(p, `450 32px ${N}`, 50, '#263b32'); y += 14 }
+  y = Math.max(y + 24, 1130)
+  for (const [k, v] of linhasDo(b)) {
+    x.fillStyle = '#d8c9b2'; x.fillRect(M, y - 42, L - 2 * M, 2)
+    x.font = `450 28px ${N}`; x.fillStyle = '#525e47'; x.fillText(k, M, y + 4)
+    x.font = `46px ${S}`; x.fillStyle = '#263b32'; let t = v
+    while (x.measureText(t).width > L - 2 * M - 380 && t.length > 4) t = `${t.slice(0, -2)}…`
+    x.fillText(t, M + 380, y + 8); y += 76
   }
-  bloco('Presente', b.presente, 96); bloco('Com carinho, de', b.convidado, 72)
-  x.strokeStyle = '#b8b79c'; x.lineWidth = 2; x.beginPath(); x.moveTo(80, 1380); x.lineTo(1000, 1380); x.stroke()
-  x.font = `48px ${S}`; x.fillText('Tayanne & Mikael', 80, 1450)
-  x.font = `500 28px ${N}`; x.fillText(`${evento.dataLonga}, ${evento.local}`, 80, 1500)
-  x.fillStyle = '#5d6549'; x.fillText(`Reserva ${codigo(b)}`, 80, 1548)
-  return new Promise((ok, erro) => c.toBlob(r => r ? ok(r) : erro(new Error('canvas')), 'image/png'))
+  x.font = `italic 66px ${S}`; x.fillText('Tayanne & Mikael', M, A - 190)
+  x.font = `450 28px ${N}`; x.fillStyle = '#525e47'; x.fillText('A casa que construímos juntos.', M, A - 138)
+  return c
+}
+const blob = (c: HTMLCanvasElement, tipo: string) => new Promise<Blob>((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('imagem')), tipo, .93))
+
+/** Um PDF mínimo de uma página A5, com o bilhete como imagem. Dispensa biblioteca externa. */
+export function montarPdf(jpeg: Uint8Array, larg: number, alt: number): Blob {
+  const pw = 419.53, ph = 595.28, enc = new TextEncoder()
+  const partes: Uint8Array[] = [], pos: number[] = []; let n = 0
+  const por = (t: string | Uint8Array) => { const b = typeof t === 'string' ? enc.encode(t) : t; partes.push(b); n += b.length }
+  const obj = (i: number, t: string) => { pos[i] = n; por(`${i} 0 obj\n${t}\nendobj\n`) }
+  por('%PDF-1.4\n')
+  obj(1, '<</Type/Catalog/Pages 2 0 R>>'); obj(2, '<</Type/Pages/Kids[3 0 R]/Count 1>>')
+  obj(3, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pw} ${ph}]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>`)
+  pos[4] = n; por(`4 0 obj\n<</Type/XObject/Subtype/Image/Width ${larg}/Height ${alt}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpeg.length}>>\nstream\n`); por(jpeg); por('\nendstream\nendobj\n')
+  const s = `q ${pw} 0 0 ${ph} 0 0 cm /I Do Q`; obj(5, `<</Length ${s.length}>>\nstream\n${s}\nendstream`)
+  const x = n
+  por(`xref\n0 6\n0000000000 65535 f \n${[1, 2, 3, 4, 5].map(i => `${String(pos[i]).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`)
+  return new Blob(partes as BlobPart[], { type: 'application/pdf' })
 }
 
-export async function salvarBilhete(b: Bilhete): Promise<void> {
-  const arquivo = new File([await imagemDoBilhete(b)], `bilhete-${codigo(b)}.png`, { type: 'image/png' })
+export async function baixarBilhete(b: DadosBilhete, formato: 'pdf' | 'png'): Promise<void> {
+  const c = await desenhar(b)
+  const conteudo = formato === 'png' ? await blob(c, 'image/png') : montarPdf(new Uint8Array(await (await blob(c, 'image/jpeg')).arrayBuffer()), L, A)
+  const nome = `bilhete-${codigo(b.id)}.${formato}`, arquivo = new File([conteudo], nome, { type: conteudo.type })
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [arquivo] })) {
     try { await navigator.share({ files: [arquivo] }); return } catch (e) { if ((e as Error).name === 'AbortError') return }
   }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(arquivo); a.download = arquivo.name; a.click()
+  const a = document.createElement('a'); a.href = URL.createObjectURL(arquivo); a.download = nome; a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 5000)
 }

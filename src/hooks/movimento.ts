@@ -29,7 +29,8 @@ export function useProgresso(ref: RefObject<HTMLElement | null>, modo: 'fixo' | 
 
 /** Troca de estado com View Transitions quando o navegador oferece; senão, troca direta. */
 export function comTransicao(mudar: () => void) {
-  const d = document as Document & { startViewTransition?: (f: () => void) => unknown }
-  if (d.startViewTransition && !semMovimento()) d.startViewTransition(mudar)
+  const d = document as Document & { startViewTransition?: (f: () => void) => { ready: Promise<void> } }
+  // Uma transição interrompida (tela girada, por exemplo) não é erro: a mudança já aconteceu.
+  if (d.startViewTransition && !semMovimento()) d.startViewTransition(mudar).ready.catch(() => {})
   else mudar()
 }

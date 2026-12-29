@@ -1,57 +1,81 @@
 # Chá de casa nova de Tayanne & Mikael
 
-Site do chá de casa nova: **15/01/2027**, Condomínio Ferrazzi, São Luís/MA.
+**A casa que construímos juntos.** 15 de janeiro de 2027, 19h, Condomínio Ferrazzi, São Luís/MA.
 
-## Conceito (BUILD 003)
+React 18, TypeScript, Vite, Supabase e Cloudflare Pages.
 
-**A casa em maquete.** O convite se abre por um arco e a rolagem leva o convidado para dentro da sala. Os presentes são peças de gesso; quando alguém escolhe um, ele ganha a cor sálvia. No fim, a mesma sala da entrada aparece pronta.
+## Ativar as áreas novas no Supabase (uma vez)
 
-As imagens são renderizações originais, feitas com os scripts de `tools/maquete` (Blender). Eles não entram no site publicado.
+Projeto **CASA NOVA**, `nhkdspiqyveiqepzmaem`. Confira o nome do projeto antes de executar.
+
+1. Abra **SQL Editor**, cole todo o conteúdo de `supabase/migrations/202612280003_the_living_home.sql` e clique em **Run**. Ela só acrescenta: presentes e reservas existentes continuam lá. Se der erro, nada é gravado.
+2. Em **Authentication > Users**, clique em **Add user** e crie um usuário para cada um de vocês, com e-mail e uma senha forte. Marque a opção de confirmar o e-mail automaticamente.
+3. De volta ao **SQL Editor**, troque os e-mails abaixo e execute:
+
+   ```sql
+   insert into private.admins (user_id)
+   select id from auth.users where email in ('email-da-tayanne', 'email-do-mikael')
+   on conflict do nothing;
+   ```
+
+4. Em **Authentication > Sign In / Providers**, desative **Allow new users to sign up**. É uma proteção extra: mesmo com cadastro aberto, só quem está em `private.admins` administra.
+5. Entre em `https://SEU-SITE/#/painel`.
+
+Se o banco for novo, execute antes as migrações `202612280001` e `202612280002`, nessa ordem.
+Até o passo 1, o site funciona com a lista antiga e mostra "abre em breve" no cofrinho e no mural.
+
+## Endereços
+
+| Endereço | O que é |
+| --- | --- |
+| `#/inicio` e `#/casa` | Página inicial e maquete interativa |
+| `#/presentes` | Lista completa, por categoria ou ambiente |
+| `#/cofrinho` | Contribuição por Pix |
+| `#/mural` | Mural de Carinho; `#/mural/ID` abre uma mensagem |
+| `#/bilhete/ID` | Bilhete do convidado. Quem tem o link vê o bilhete |
+| `#/painel` | Área do casal |
+
+## Como o dinheiro funciona
+
+O site não recebe pagamento. O convidado registra o valor (fica **pendente**), copia a chave e faz o Pix no próprio banco. "Já fiz o Pix" só avisa vocês. Depois de ver o valor no extrato, confirmem em **Painel > Cofrinho**: só então o porquinho cresce e o bilhete é liberado.
+
+O tamanho do porquinho vai de 0 a 1: total confirmado dividido pelo valor em "tamanho máximo" (inicialmente R$ 3.000, ajustável no painel e invisível para convidados).
 
 ## Onde mudar as coisas
 
+Presentes, preços, quantidades, Pix, textos, data, local e luz da maquete: no painel. O resto:
+
 | Para mudar | Arquivo |
 | --- | --- |
-| Data, horário, local, mapa, texto do convite | `src/config/evento.ts` |
-| Cores, letras, espaços, velocidade das animações | `src/styles/tokens.css` |
-| Presentes e quantidades | tabela `gifts` no Supabase |
-| Ligação entre nome do presente e imagem | `src/lib/presentes.ts` |
+| Valores oficiais usados se o banco estiver fora do ar | `src/config/site.ts` |
+| Cores, letras, espaços e animações | `src/styles/tokens.css` |
+| Ligação entre o nome do presente e a imagem | `src/lib/presentes.ts` |
 
-Um presente novo sem imagem própria aparece com sua inicial até ganhar uma peça.
+Um presente novo, sem imagem própria, aparece com a inicial na lista e no ambiente escolhido, mas não como objeto 3D.
 
 ## Estrutura
 
-- `src/components`: uma parte da página por arquivo (Entrada, Carta, Contagem, Local, Catalogo, Reserva, Encerramento)
-- `src/hooks`: catálogo em tempo real e animações de rolagem
-- `src/lib`: Supabase, reserva, bilhete e regras do catálogo, com testes
-- `supabase/migrations`: banco (sem alterações na BUILD 003)
+- `src/pages`: uma página por arquivo; o painel é carregado só quando aberto
+- `src/components`: abertura, casa interativa, reserva, bilhete, porquinho e demais partes
+- `src/lib/api.ts`: toda a conversa com o Supabase
+- `src/config/maquete.json`: posição de cada peça, gerada por `tools/maquete/recortar.py`
+- `tools/maquete`: scripts das imagens 3D (Blender). Não entram no site publicado
 
-## Desenvolvimento
+## Segurança
+
+- Toda escrita de convidado passa por funções no banco, com validação e limite por visitante. Do IP guarda-se só um resumo irreversível, apagado após um dia.
+- Reserva e contribuição levam um código único: repetir após queda de internet não duplica.
+- Reservas, contribuições e mensagens pendentes só são lidas por administradores.
+- Nunca use a chave `service_role` no site.
+
+## Desenvolvimento e publicação
 
 ```bash
 npm install
-cp .env.example .env.local   # preencha a chave publishable/anon
+cp .env.example .env.local   # URL e chave publishable/anon do CASA NOVA
 npm run dev
 npm test
 npm run build
 ```
 
-## Supabase (projeto CASA NOVA, `nhkdspiqyveiqepzmaem`)
-
-Migrações, nesta ordem:
-1. `202612280001_initial_schema.sql`
-2. `202612280002_transactional_reservations.sql`
-
-A única escrita pública é a RPC `reserve_gift`, que trava a linha do presente antes de reservar. Visitantes não leem a tabela de reservas. Nunca use a chave `service_role` no site.
-
-## Cloudflare Pages
-
-- Build command: `npm run build`
-- Output directory: `dist`
-- Variáveis: `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`
-- Opcional: `VITE_SITE_URL`, se houver domínio próprio (usada na prévia do link no WhatsApp)
-
-## Limites conhecidos
-
-- Não há painel administrativo nem cancelamento pelo site: use o painel do Supabase. Ao cancelar uma reserva, diminua também `quantity_reserved` do presente.
-- Não há proteção contra reservas em massa feitas por robôs.
+Cloudflare Pages: comando `npm run build`, pasta `dist`, variáveis `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`. Opcional: `VITE_SITE_URL`, se houver domínio próprio (prévia do link no WhatsApp).

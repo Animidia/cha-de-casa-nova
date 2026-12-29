@@ -1,14 +1,16 @@
 /* Design system: única fonte de cor, tipo, espaço e movimento. */
 :root {
   /* cor */
-  --marfim: #f7f4ec;
-  --linho: #eee8db;
-  --areia: #d9cfbd;
-  --salvia: #b8b79c;
-  --oliva: #858b70;
-  --oliva-texto: #5d6549;
-  --mata: #354638;
-  --mata-funda: #25372d;
+  --marfim: #f2ebdd;
+  --linho: #e8dfcd;
+  --areia: #d8c9b2;
+  --salvia: #a4b29a;
+  --oliva: #78866a;
+  --oliva-texto: #525e47;
+  --papel: #f8f3e8;
+  --champagne: #c8b58c;
+  --mata: #263b32;
+  --mata-funda: #263b32;
   --erro: #8a3b2a;
 
   /* tipo */

@@ -1,8 +1,9 @@
 @media print {
-  @page { margin: 2cm; }
-  body * { visibility: hidden; }
-  .cabecalho, main, .final, .rodape, .fechar, .reserva .acoes, .reserva-peca { display: none !important; }
-  .reserva, .reserva-corpo, .reserva-lado { display: block !important; position: static !important; max-height: none; width: 100%; min-height: 0; padding: 0; background: none; animation: none !important; overflow: visible; }
-  .bilhete, .bilhete * { visibility: visible; }
-  .bilhete { max-width: 13cm; animation: none !important; mask: none; -webkit-mask: none; border: 1px solid #858b70; }
+  @page { size: A5; margin: 1cm; }
+  body { background: none; }
+  .reserva::backdrop { display: none; }
+  .cabecalho, .rodape, .pular, .fechar, .bilhete-acoes, .reserva-peca, .pagina-bilhete > :not(.pagina-bilhete-lado) { display: none !important; }
+  body:has(dialog[open]) main { display: none; }
+  .reserva, .reserva-corpo, .reserva-lado, .pagina, .pagina-bilhete-lado { display: block !important; position: static !important; max-width: none; max-height: none; width: 100%; min-height: 0; padding: 0; background: none; animation: none !important; overflow: visible; }
+  .bilhete { animation: none !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; break-inside: avoid; }
 }

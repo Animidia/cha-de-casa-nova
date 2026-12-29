@@ -1,88 +1,92 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { evento } from '../config/evento'
-import { codigo, salvarBilhete, type Bilhete } from '../lib/bilhete'
-import { restantes, textoDisponivel, type Presente } from '../lib/presentes'
-import { reservar } from '../lib/reserva'
+import { useCasa } from '../contexto'
+import { reservar } from '../lib/api'
+import type { DadosBilhete } from '../lib/bilhete'
+import { reais } from '../lib/formato'
+import { AMBIENTES, corDe, restantes, textoDisponivel, type Presente } from '../lib/presentes'
+import { Bilhete } from './Bilhete'
 import { Peca } from './Peca'
 
-type Props = {
-  presente: Presente | null; bilhete: Bilhete | null; bilhetes: Bilhete[]
-  confirmar: (b: Bilhete) => void; atualizar: () => void; fechar: () => void
-}
-
-export function Reserva({ presente, bilhete, bilhetes, confirmar, atualizar, fechar }: Props) {
+export function Reserva({ presente, fechar }: { presente: Presente | null; fechar: () => void }) {
+  const { bilhetes, guardar, recarregar, aberto: bancoNovo } = useCasa()
   const dialogo = useRef<HTMLDialogElement>(null)
-  const titulo = useRef<HTMLHeadingElement>(null)
   const emCurso = useRef(false)
+  const pedido = useRef('') // o mesmo código em cada tentativa: repetir não duplica
   const [nome, setNome] = useState('')
+  const [passo, setPasso] = useState<'nome' | 'resumo'>('nome')
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState('')
-  const aberto = Boolean(presente || bilhete)
+  const [incerto, setIncerto] = useState(false) // a resposta se perdeu: a última unidade pode já ser desta pessoa
+  const [bilhete, setBilhete] = useState<DadosBilhete | null>(null)
+  const id = presente?.id
 
   useEffect(() => {
     const d = dialogo.current
-    if (aberto && d && !d.open) { setErro(''); d.showModal() }
-    if (!aberto && d?.open) d.close()
-  }, [aberto])
-  useEffect(() => { if (bilhete) { titulo.current?.focus(); dialogo.current?.scrollTo(0, 0) } }, [bilhete])
+    if (id && d && !d.open) { setErro(''); setIncerto(false); setPasso('nome'); setBilhete(null); pedido.current = crypto.randomUUID(); d.showModal() }
+    if (!id && d?.open) d.close()
+  }, [id])
+  useEffect(() => {
+    if (passo === 'resumo' || bilhete) { dialogo.current?.scrollTo(0, 0); dialogo.current?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true }) }
+  }, [passo, bilhete])
 
-  async function enviar(e: FormEvent) {
+  function continuar(e: FormEvent) {
     e.preventDefault()
-    const convidado = nome.trim()
+    if (nome.trim().length < 2) { setErro('Escreva seu nome, com pelo menos 2 letras.'); return }
+    setErro(''); setPasso('resumo')
+  }
+  async function confirmar() {
     if (!presente || emCurso.current) return
-    if (convidado.length < 2) { setErro('Escreva seu nome, com pelo menos 2 letras.'); return }
     emCurso.current = true; setEnviando(true); setErro('')
-    const r = await reservar(presente.id, convidado)
+    const convidado = nome.trim(), r = await reservar(presente.id, convidado, pedido.current)
     emCurso.current = false; setEnviando(false)
-    if (r.ok) confirmar({ reservaId: r.id, convidado, presenteId: presente.id, presente: presente.nome })
-    else setErro(r.mensagem)
-    atualizar()
+    if (r.ok) {
+      const data = new Date().toISOString()
+      guardar({ id: r.dado, tipo: 'gift', titulo: presente.nome, presenteId: presente.id, convidado, data })
+      setBilhete({ tipo: 'gift', id: r.dado, convidado, data, presente: presente.nome })
+    } else { setErro(r.mensagem); setIncerto(Boolean(r.semRede)) }
+    recarregar()
   }
 
-  const nomePresente = bilhete?.presente ?? presente?.nome ?? ''
   const livre = presente ? restantes(presente) > 0 : false
-  const repetido = presente && bilhetes.some(b => b.presenteId === presente.id)
-
+  const repetido = presente && !bilhete && bilhetes.some(b => b.presenteId === presente.id)
   return (
     <dialog ref={dialogo} className={`reserva${bilhete ? ' confirmada' : ''}`} aria-labelledby="titulo-reserva"
       onCancel={e => { if (enviando) e.preventDefault() }} onClose={fechar}
       onClick={e => { if (e.target === dialogo.current && !enviando) dialogo.current?.close() }}>
-      {aberto && <div className="reserva-corpo">
-        <Peca nome={nomePresente} colorida={Boolean(bilhete)} className="reserva-peca" />
+      {presente && <div className="reserva-corpo">
+        <Peca nome={presente.nome} cor={bilhete ? 1 : corDe(presente)} className="reserva-peca" />
         <button type="button" className="fechar" disabled={enviando} onClick={() => dialogo.current?.close()}>Fechar</button>
-        {bilhete ? (
-          <div className="reserva-lado">
-            <div className="bilhete">
-              <h2 id="titulo-reserva" ref={titulo} tabIndex={-1}>Obrigado, {bilhete.convidado}!</h2>
-              <p>Esta peça ganhou cor por sua causa.</p>
-              <dl>
-                <div><dt>Presente</dt><dd>{bilhete.presente}</dd></div>
-                <div><dt>Data</dt><dd>{evento.dataLonga}</dd></div>
-                <div><dt>Local</dt><dd>{evento.local}, {evento.cidade}</dd></div>
-                <div><dt>Reserva</dt><dd>{codigo(bilhete)}</dd></div>
+        {bilhete ? <div className="reserva-lado"><Bilhete b={bilhete} idTitulo="titulo-reserva" comLink={bancoNovo === true} /></div>
+          : passo === 'resumo' && (livre || enviando || incerto) ? (
+            <div className="reserva-lado">
+              <h2 id="titulo-reserva" tabIndex={-1}>Tudo certo?</h2>
+              <dl className="resumo">
+                <div><dt>Presente</dt><dd>{presente.nome}</dd></div>
+                <div><dt>Quantidade</dt><dd>1 unidade</dd></div>
+                <div><dt>De</dt><dd>{nome.trim()}</dd></div>
               </dl>
-              <p className="bilhete-assina">Tayanne &amp; Mikael</p>
+              {repetido && <p className="nota">Você já reservou este presente neste aparelho. Confirmar de novo reserva mais uma unidade.</p>}
+              <div className="acoes">
+                <button type="button" className="botao" disabled={enviando} onClick={() => void confirmar()}>{enviando ? 'Reservando…' : 'Confirmar reserva'}</button>
+                <button type="button" className="link" disabled={enviando} onClick={() => setPasso('nome')}>Voltar</button>
+              </div>
+              {erro && <p className="erro" role="alert">{erro}</p>}
             </div>
-            <div className="acoes">
-              <button type="button" className="botao" onClick={() => void salvarBilhete(bilhete).catch(() => window.print())}>Salvar bilhete</button>
-              <button type="button" className="link" onClick={() => window.print()}>Imprimir</button>
-            </div>
-          </div>
-        ) : presente && (
-          <form className="reserva-lado" onSubmit={enviar} noValidate>
-            <h2 id="titulo-reserva">{presente.nome}</h2>
-            {presente.descricao && <p>{presente.descricao}</p>}
-            <p className="presente-saldo" role="status">{textoDisponivel(presente)}</p>
-            {repetido && <p className="nota">Você já reservou este presente neste aparelho. Confirmar de novo reserva mais uma unidade.</p>}
-            {livre && <>
-              <label className="campo">Seu nome
-                <input name="nome" autoComplete="name" maxLength={120} value={nome} disabled={enviando}
-                  aria-invalid={Boolean(erro)} aria-describedby={erro ? 'erro-reserva' : undefined} onChange={e => { setNome(e.target.value); setErro('') }} /></label>
-              <button className="botao" type="submit" disabled={enviando}>{enviando ? 'Reservando…' : 'Reservar presente'}</button>
-            </>}
-            {erro && <p className="erro" id="erro-reserva" role="alert">{erro}</p>}
-          </form>
-        )}
+          ) : (
+            <form className="reserva-lado" onSubmit={continuar} noValidate>
+              <h2 id="titulo-reserva" tabIndex={-1}>{presente.nome}</h2>
+              {presente.descricao && <p>{presente.descricao}</p>}
+              <p className="reserva-dados">Categoria: {presente.categoria}{presente.ambiente && <><br />Ambiente: {AMBIENTES[presente.ambiente]}</>}<br /><b role="status">{textoDisponivel(presente)}</b>
+                {presente.centavos && <><br />Valor de referência: {reais(presente.centavos)}</>}</p>
+              {livre && <>
+                <label className="campo">Seu nome
+                  <input name="nome" autoComplete="name" maxLength={120} value={nome} aria-invalid={Boolean(erro)} aria-describedby={erro ? 'erro-reserva' : undefined}
+                    onChange={e => { setNome(e.target.value); setErro('') }} /></label>
+                <button className="botao" type="submit">Presentear</button>
+              </>}
+              {erro && <p className="erro" id="erro-reserva" role="alert">{erro}</p>}
+            </form>
+          )}
       </div>}
     </dialog>
   )
