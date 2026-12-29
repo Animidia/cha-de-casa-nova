@@ -101,6 +101,7 @@ def copos():
 def jarra():
     lathe([(.24,0),(.26,.02),(.31,.2),(.3,.42),(.2,.7),(.19,.82),(.235,.98),(.225,.985),(.175,.82),(.185,.7),(.28,.42),(.29,.2),(.001,.03)])
     poly([(-.09,0),(.09,0),(.02,.14),(-.02,.14)],.02,(-.2,0,.965),'a',(-.35,0,pi/2)); tube([(.2,0,.88),(.42,0,.86),(.46,0,.6),(.29,0,.34)],.03,'b')
+    lathe([(.2,.965),(.25,.975),(.255,1.0),(.235,1.03),(.12,1.06),(.05,1.065),(.04,1.1),(.07,1.135),(.06,1.16),(.001,1.165)],mt='b')
 def garrafa():
     lathe([(.24,0),(.25,.02),(.25,.12),(.24,.13),(.24,.78),(.2,.9),(.15,.95),(.001,.95)]); cyl(.252,.1,(0,0,.02),'b')
     lathe([(.15,.95),(.16,.96),(.16,1.08),(.12,1.14),(.001,1.15)],mt='b'); tube([(-.12,0,1.02),(-.24,0,1.06)],.035,'b')
@@ -226,6 +227,15 @@ def concha_(x,rx,mt,h=0):
 def suporte(L=.5):
     tube([(-L,.03,1.33),(L,.03,1.33)],.02,'b',smooth=False)
     for s in(-1,1): cyl(.035,.03,(s*L,.03,1.33),'b',(0,s*pi/2,0)); tube([(s*L*.9,.03,1.33),(s*L*.9,.2,1.33)],.014,'b',smooth=False)
+def toalha():
+    def dobrada(z,w,d,mt):
+        for i in range(3): box(w-.012*i,d-.02*(i%2),.066,(0,0,z+i*.062),mt,.031)
+        for x in(-.02,.02): box(.012,d+.004,.19,(w*.32+x,0,z+.002),'b' if mt=='a' else 'a',.005)
+    dobrada(0,1.0,.66,'a'); dobrada(.2,.96,.64,'b'); dobrada(.4,.98,.65,'a')
+    # uma enrolada por cima, com a espiral à mostra
+    def sp(u,v):
+        t=v*7*pi; q=.155-.0185*t/pi; q=max(q,.02); return (-.42+.84*u,q*math.sin(t),.755-q*math.cos(t))
+    sheet(sp,4,260,'b',.02)
 def conchas():
     suporte(); concha_(-.26,0,'a'); concha_(.02,0,'b',.0); concha_(.3,0,'a')
 def espatulas():
@@ -238,8 +248,8 @@ def espatulas():
             for k in(-1,0,1): g.append(box(.022,.024,h*.6,(k*w*.5,-.002,.43-h*.82),'c',.008))
         group(g,(x,0,0))
     e(-.28,.105,.34,'a',False); e(.02,.12,.3,'b',True); e(.31,.085,.36,'a',False)
-IT={'airfryer':airfryer,'liquidificador':liquidificador,'chaleira':chaleira,'sanduicheira':sanduicheira,'micro-ondas':microondas,'bebedouro':bebedouro,'panela':panela,'panela-de-pressao':pressao,'utensilios':utensilios,'tabua':tabua,'potes':potes,'pratos':pratos,'talheres':talheres,'xicaras':xicaras,'copos':copos,'jarra':jarra,'garrafa-termica':garrafa,'escorredor':escorredor,'roupa-de-cama':cama,'lencol':lencol,'fronha':fronha,'travesseiro':travesseiro,'almofadas':almofadas,'tapete':tapete,'ventilador':ventilador,'vassoura':vassoura,'rodo':rodo,'balde':balde,'pano-de-prato':pano,'lixeira':lixeira,'escova-sanitaria':escova,'varal':varal,'pregadores':pregadores,'ferro':ferro,'cabides':cabides,'televisao':televisao,'cuscuzeira':cuscuzeira,'conchas':conchas,'espatulas':espatulas}
-VIEW={'televisao':(24,12),'conchas':(18,8),'espatulas':(18,8),'talheres':(8,58),'tapete':(28,30),'roupa-de-cama':(32,28),'cabides':(52,14),'lencol':(24,22),'fronha':(24,26),'ferro':(-28,18),'pratos':(18,20),'pano-de-prato':(14,8),'rodo':(12,8),'vassoura':(12,8),'ventilador':(24,8),'balde':(20,24),'copos':(14,16)}
+IT={'airfryer':airfryer,'liquidificador':liquidificador,'chaleira':chaleira,'sanduicheira':sanduicheira,'micro-ondas':microondas,'bebedouro':bebedouro,'panela':panela,'panela-de-pressao':pressao,'utensilios':utensilios,'tabua':tabua,'potes':potes,'pratos':pratos,'talheres':talheres,'xicaras':xicaras,'copos':copos,'jarra':jarra,'garrafa-termica':garrafa,'escorredor':escorredor,'roupa-de-cama':cama,'lencol':lencol,'fronha':fronha,'travesseiro':travesseiro,'almofadas':almofadas,'tapete':tapete,'ventilador':ventilador,'vassoura':vassoura,'rodo':rodo,'balde':balde,'pano-de-prato':pano,'lixeira':lixeira,'escova-sanitaria':escova,'varal':varal,'pregadores':pregadores,'ferro':ferro,'cabides':cabides,'televisao':televisao,'cuscuzeira':cuscuzeira,'conchas':conchas,'toalha':toalha,'espatulas':espatulas}
+VIEW={'toalha':(26,18),'televisao':(24,12),'conchas':(18,8),'espatulas':(18,8),'talheres':(8,58),'tapete':(28,30),'roupa-de-cama':(32,28),'cabides':(52,14),'lencol':(24,22),'fronha':(24,26),'ferro':(-28,18),'pratos':(18,20),'pano-de-prato':(14,8),'rodo':(12,8),'vassoura':(12,8),'ventilador':(24,8),'balde':(20,24),'copos':(14,16)}
 PAL={'gesso':dict(a='#efe8da',b='#d6c8b0',c='#a99c86',g='#f3eee2',leafp='#d6c8b0'),'salvia':dict(a='#8d9678',b='#e6dcc8',c='#354638',g='#a7af94',leafp='#e6dcc8')}
 def build(slug,pal,out,w=560,h=700,s=40):
     reset()
