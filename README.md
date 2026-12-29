@@ -8,7 +8,7 @@ React 18, TypeScript, Vite, Supabase e Cloudflare Pages.
 
 Projeto **CASA NOVA**, `nhkdspiqyveiqepzmaem`. Confira o nome do projeto antes de executar.
 
-1. Abra **SQL Editor**, cole todo o conteúdo de `supabase/migrations/202612280003_the_living_home.sql` e clique em **Run**. Ela só acrescenta: presentes e reservas existentes continuam lá. Se der erro, nada é gravado.
+1. Abra **SQL Editor** e execute, nesta ordem, `supabase/migrations/202612280003_the_living_home.sql` e `supabase/migrations/202612280004_minha_lista.sql`: cole todo o conteúdo e clique em **Run**. Reservas existentes continuam lá. Se uma delas der erro, nada dela é gravado.
 2. Em **Authentication > Users**, clique em **Add user** e crie um usuário para cada um de vocês, com e-mail e uma senha forte. Marque a opção de confirmar o e-mail automaticamente.
 3. De volta ao **SQL Editor**, troque os e-mails abaixo e execute:
 
@@ -22,7 +22,7 @@ Projeto **CASA NOVA**, `nhkdspiqyveiqepzmaem`. Confira o nome do projeto antes d
 5. Entre em `https://SEU-SITE/#/painel`.
 
 Se o banco for novo, execute antes as migrações `202612280001` e `202612280002`, nessa ordem.
-Até o passo 1, o site funciona com a lista antiga e mostra "abre em breve" no cofrinho e no mural.
+Até o passo 1, o site funciona com a lista antiga e mostra "abre em breve" no cofrinho e no mural. Se a 003 já foi executada, basta a 004.
 
 ## Endereços
 
@@ -30,6 +30,7 @@ Até o passo 1, o site funciona com a lista antiga e mostra "abre em breve" no c
 | --- | --- |
 | `#/inicio` e `#/casa` | Página inicial e maquete interativa |
 | `#/presentes` | Lista completa, por categoria ou ambiente |
+| `#/lista` | Minha lista: o convidado junta várias peças e reserva tudo de uma vez |
 | `#/cofrinho` | Contribuição por Pix |
 | `#/mural` | Mural de Carinho; `#/mural/ID` abre uma mensagem |
 | `#/bilhete/ID` | Bilhete do convidado. Quem tem o link vê o bilhete |
@@ -40,6 +41,12 @@ Até o passo 1, o site funciona com a lista antiga e mostra "abre em breve" no c
 O site não recebe pagamento. O convidado registra o valor (fica **pendente**), copia a chave e faz o Pix no próprio banco. "Já fiz o Pix" só avisa vocês. Depois de ver o valor no extrato, confirmem em **Painel > Cofrinho**: só então o porquinho cresce e o bilhete é liberado.
 
 O tamanho do porquinho vai de 0 a 1: total confirmado dividido pelo valor em "tamanho máximo" (inicialmente R$ 3.000, ajustável no painel e invisível para convidados).
+
+## Como a Minha lista funciona
+
+Pôr um presente na lista não reserva nada: ela fica só no aparelho do convidado. Ao confirmar, o banco reserva **tudo ou nada**. Se alguém tiver escolhido um item antes, o site mostra qual foi, e a pessoa ajusta e confirma de novo. São até 20 unidades por confirmação, com um único bilhete.
+
+Presentes retirados ficam ocultos, não apagados: para trazer de volta, marque **Mostrar no site** no painel. Na maquete, só aparecem as peças que foram modeladas nela.
 
 ## Onde mudar as coisas
 

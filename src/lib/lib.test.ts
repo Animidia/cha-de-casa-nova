@@ -10,12 +10,15 @@ import { corDe, deLinha, filtrar, imagemDe, pecaDe, restantes, textoDisponivel }
 const ler = (f: string) => readFileSync(`supabase/migrations/${f}`, 'utf8')
 const base = [...ler('202612280002_transactional_reservations.sql').matchAll(/^\s+\('([^']+)','([^']+)','([^']+)',(\d+)\)/gm)].map(([, c, n, d, q]) => ({ c, n, d, q: +q }))
 const novos = [...ler('202612280003_the_living_home.sql').matchAll(/^\s+\('([^']+)', '([^']+)', '([^']+)', '[a-z]+'\)/gm)].map(([, c, n, d]) => ({ c, n, d, q: 1 }))
-const seed = [...base, ...novos].map((p, i) => deLinha({ id: String(i), name: p.n, description: p.d, quantity_total: p.q, quantity_reserved: 0, category: { name: p.c, sort_order: i } }))
+const mudanca = ler('202612280004_minha_lista.sql')
+const totais = new Map([...mudanca.matchAll(/\('([^']+)', (\d+)\)/g)].map(([, n, q]) => [n, +q]))
+const RETIRADOS = ['Chaleira elétrica', 'Escova para vaso sanitário', 'Pregadores', 'Vassoura', 'Rodo']
+const seed = [...base, ...novos, { c: 'Quarto & banho', n: 'Toalha de banho', d: '', q: 1 }].filter(p => !RETIRADOS.includes(p.n)).map(p => ({ ...p, q: totais.get(p.n) ?? p.q })).map((p, i) => deLinha({ id: String(i), name: p.n, description: p.d, quantity_total: p.q, quantity_reserved: 0, category: { name: p.c, sort_order: i } }))
 
 describe('catálogo', () => {
-  it('tem os 39 presentes, com imagem própria e lugar na maquete', () => {
-    expect(seed).toHaveLength(39)
-    expect(new Set(seed.map(p => pecaDe(p.nome))).size).toBe(39)
+  it('tem os 35 presentes, com imagem própria e lugar na maquete', () => {
+    expect(seed).toHaveLength(35)
+    expect(new Set(seed.map(p => pecaDe(p.nome))).size).toBe(35)
     for (const p of seed) {
       const s = pecaDe(p.nome)!
       for (const cor of ['gesso', 'salvia'] as const) expect(existsSync(`public${imagemDe(s, cor)}`), s).toBe(true)
@@ -24,7 +27,13 @@ describe('catálogo', () => {
     }
   })
   it('o ambiente gravado na migração é o mesmo da maquete', () => {
-    for (const [, nome, sala] of ler('202612280003_the_living_home.sql').matchAll(/\('([^']+)','([a-z]+)'\)/g)) expect((maquete.pecas as Record<string, { ambiente: string }>)[pecaDe(nome)!].ambiente, nome).toBe(sala)
+    for (const [, nome, sala] of ler('202612280003_the_living_home.sql').matchAll(/\('([^']+)','([a-z]+)'\)/g)) if (!RETIRADOS.includes(nome)) expect((maquete.pecas as Record<string, { ambiente: string }>)[pecaDe(nome)!].ambiente, nome).toBe(sala)
+  })
+  it('segue as quantidades pedidas e não mostra na maquete o que foi retirado', () => {
+    const q = Object.fromEntries(seed.map(p => [p.nome, p.total]))
+    expect(q).toMatchObject({ 'Lençol': 2, 'Roupa de cama de casal': 2, 'Cabides': 4, 'Tapete': 2, 'Potes': 4, 'Jarra de suco': 3, 'Talheres sem cabo': 1, 'Lixeira': 2, 'Toalha de banho': 1 })
+    for (const n of RETIRADOS) { expect(mudanca).toContain(`'${n}'`); expect((maquete.pecas as object), n).not.toHaveProperty([pecaDe(n)!]) }
+    expect(pecaDe('Jarra de suco com tampa')).toBe('jarra')
   })
   it('distingue nomes parecidos e aceita nome desconhecido', () => {
     expect(pecaDe('Panela de pressão')).toBe('panela-de-pressao'); expect(pecaDe('Panelas')).toBe('panela')

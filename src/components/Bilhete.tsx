@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { baixarBilhete, linhasDo, TEXTO, type DadosBilhete } from '../lib/bilhete'
+import { baixarBilhete, linhasDo, textoDo, type DadosBilhete } from '../lib/bilhete'
 import { compartilhar, linkDe } from '../lib/formato'
 
 /** Cartão de agradecimento. Só é montado com reserva gravada ou contribuição confirmada. */
 export function Bilhete({ b, idTitulo, comLink = true, titulo: Titulo = 'h2' }: { b: DadosBilhete; idTitulo?: string; comLink?: boolean; titulo?: 'h1' | 'h2' }) {
   const [aviso, setAviso] = useState('')
   const baixar = (f: 'pdf' | 'png') => { setAviso(''); void baixarBilhete(b, f).catch(() => setAviso('Não foi possível gerar o arquivo. Use Imprimir.')) }
-  const t = TEXTO[b.tipo]
+  const t = textoDo(b)
   return <>
     <div className="bilhete">
       <img className="bilhete-casa" src="/img/casa.webp" alt="" width={1600} height={964} />

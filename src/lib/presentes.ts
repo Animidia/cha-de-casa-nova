@@ -28,7 +28,7 @@ const CATEGORIAS: Record<string, string> = {
 
 /** Liga o começo do nome do presente à peça da maquete. Do mais específico ao mais geral. */
 const PECAS: [string, string][] = [
-  ['tv', 'televisao'], ['televis', 'televisao'], ['cuscuzeira', 'cuscuzeira'], ['concha', 'conchas'], ['espatula', 'espatulas'],
+  ['tv', 'televisao'], ['televis', 'televisao'], ['cuscuzeira', 'cuscuzeira'], ['concha', 'conchas'], ['espatula', 'espatulas'], ['toalha', 'toalha'],
   ['airfryer', 'airfryer'], ['liquidificador', 'liquidificador'], ['chaleira', 'chaleira'], ['sanduicheira', 'sanduicheira'],
   ['micro', 'micro-ondas'], ['bebedouro', 'bebedouro'], ['panela de pressao', 'panela-de-pressao'], ['panela', 'panela'],
   ['utensilio', 'utensilios'], ['tabua', 'tabua'], ['pote', 'potes'], ['prato', 'pratos'], ['talher', 'talheres'],

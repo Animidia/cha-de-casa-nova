@@ -152,8 +152,8 @@ function AbaReservas() {
     </div>
     <Aviso erro={erro} lista={lista} vazio="Nenhuma reserva ainda." />
     {v && lista!.length > 0 && <p>{v.length} de {lista!.length} reservas</p>}
-    {v && v.length > 0 && <Tabela colunas={['Convidado', 'Presente', 'Quando', 'Código', 'Status', '']}>
-      {v.map(r => <tr key={r.id} className={r.status === 'cancelled' ? 'apagado' : ''}><th scope="row">{r.guest_name}</th><td>{r.gift?.name}</td><td>{quando(r.created_at)}</td><td><a href={linkDe(`bilhete/${r.id}`)}>{codigo(r.id)}</a></td><td>{r.status === 'confirmed' ? 'Confirmada' : 'Cancelada'}</td>
+    {v && v.length > 0 && <Tabela colunas={['Convidado', 'Presente', 'Qtd.', 'Quando', 'Código', 'Status', '']}>
+      {v.map(r => <tr key={r.id} className={r.status === 'cancelled' ? 'apagado' : ''}><th scope="row">{r.guest_name}</th><td>{r.gift?.name}</td><td>{r.quantity}</td><td>{quando(r.created_at)}</td><td><a href={linkDe(`bilhete/${r.id}`)}>{codigo(r.id)}</a></td><td>{r.status === 'confirmed' ? 'Confirmada' : 'Cancelada'}</td>
         <td>{r.status === 'confirmed' && <button type="button" className="link" onClick={() => void cancelar(r)} aria-label={`Cancelar reserva de ${r.guest_name}`}>Cancelar</button>}</td></tr>)}
     </Tabela>}
   </section>

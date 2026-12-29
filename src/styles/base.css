@@ -38,7 +38,7 @@ dd { margin: 0; }
 .nav a, .abrir-menu { font-size: var(--t-nota); font-weight: 600; text-decoration: none; padding: .75rem 0; }
 .nav a { background: linear-gradient(currentColor 0 0) 0 70% / 0 1px no-repeat; transition: background-size var(--medio) var(--curva); }
 .nav a:is(:hover, [aria-current]) { background-size: 100% 1px; }
-@media (min-width: 54rem) { .nav { display: flex; } .cabecalho > .abrir-menu { display: none; } }
+@media (min-width: 62rem) { .nav { display: flex; margin-left: auto; } .cabecalho > .abrir-menu { display: none; } }
 
 .menu { width: 100%; height: 100dvh; max-width: none; max-height: none; border: 0; padding: 0 var(--margem) var(--e4); background: var(--mata-funda); color: var(--marfim); }
 .menu[open] { display: flex; flex-direction: column; justify-content: space-between; animation: descer .7s var(--curva); }

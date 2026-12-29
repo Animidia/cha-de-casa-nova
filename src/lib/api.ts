@@ -42,27 +42,56 @@ export async function carregarSite(): Promise<boolean> {
   return true
 }
 
-/** Reserva pela RPC transacional. `pedido` permite repetir sem duplicar quando a internet cai. */
-export async function reservar(presenteId: string, nome: string, pedido: string): Promise<Resposta<string>> {
-  if (!supabase) return SEM_BANCO
-  const base = { p_gift_id: presenteId, p_guest_name: nome, p_quantity: 1 }
-  let { data, error } = await supabase.rpc('reserve_gift', { ...base, p_request_id: pedido })
-  // Sem código, a resposta se perdeu no caminho. Repetir com o mesmo pedido devolve a mesma reserva.
+export type ItemReserva = { id: string; nome: string; qtd: number }
+export type Feito = { id: string; itens: ItemReserva[] }
+type ResultadoReserva = { ok: true; feitos: Feito[] } | { ok: false; mensagem: string; semRede?: boolean; feitos: Feito[] }
+
+/** Repete quando a resposta se perde no caminho. Só é usado em funções que reconhecem o mesmo pedido. */
+async function insistir(nome: string, args: Record<string, unknown>) {
+  let r = await supabase!.rpc(nome, args)
   for (const espera of [600, 1800]) {
-    if (!error || error.code) break
-    await new Promise(ok => setTimeout(ok, espera));
-    ({ data, error } = await supabase.rpc('reserve_gift', { ...base, p_request_id: pedido }))
+    if (!r.error || r.error.code) break
+    await new Promise(ok => setTimeout(ok, espera))
+    r = await supabase!.rpc(nome, args)
   }
-  const antiga = error?.code === 'PGRST202'
-  if (antiga) ({ data, error } = await supabase.rpc('reserve_gift', base)) // banco ainda na versão anterior
-  if (!error) return { ok: true, dado: String(data) }
-  if (error.code === 'P0001' && error.message.includes('unidades')) return { ok: false, mensagem: 'Outra pessoa acabou de escolher este presente. A lista já foi atualizada: escolha outra peça.' }
-  if (antiga && !error.code) return { ok: false, mensagem: 'A conexão caiu antes da resposta, e a reserva pode ter sido registrada. Fale com Tayanne ou Mikael antes de tentar de novo.' }
-  return falha(error)
+  return r
+}
+
+/**
+ * Reserva um ou vários presentes de uma vez: ou todos, ou nenhum.
+ * `pedido` identifica a confirmação, então repetir após queda de internet não duplica.
+ */
+export async function reservar(itens: ItemReserva[], convidado: string, pedido: string): Promise<ResultadoReserva> {
+  if (!supabase) return { ...SEM_BANCO, feitos: [] }
+  const { data, error } = await insistir('reserve_gifts', { p_items: itens.map(i => ({ gift_id: i.id, quantity: i.qtd })), p_guest_name: convidado, p_request_id: pedido })
+  if (!error) return { ok: true, feitos: [{ id: String(data), itens }] }
+  if (error.code === 'PGRST202') return umPorUm(itens, convidado, pedido)
+  return { ...falha(error), feitos: [] }
+}
+
+/** Banco ainda sem a migração 004: reserva unidade por unidade, com um bilhete para cada. */
+const pedidos = new Map<string, string>()
+async function umPorUm(itens: ItemReserva[], convidado: string, pedido: string): Promise<ResultadoReserva> {
+  const feitos: Feito[] = []
+  for (const [n, item] of itens.flatMap(i => Array<ItemReserva>(i.qtd).fill({ ...i, qtd: 1 })).entries()) {
+    const chave = `${pedido}:${n}`
+    if (!pedidos.has(chave)) pedidos.set(chave, crypto.randomUUID())
+    const base = { p_gift_id: item.id, p_guest_name: convidado, p_quantity: 1 }
+    let { data, error } = await insistir('reserve_gift', { ...base, p_request_id: pedidos.get(chave) })
+    const antiga = error?.code === 'PGRST202'
+    if (antiga) ({ data, error } = await supabase!.rpc('reserve_gift', base)) // banco ainda na versão 002
+    if (error) {
+      const f = error.code === 'P0001' && error.message.includes('unidades') ? { ok: false as const, mensagem: `Outra pessoa acabou de escolher: ${item.nome}. A lista já foi atualizada.` }
+        : antiga && !error.code ? { ok: false as const, mensagem: `A conexão caiu, e a reserva de ${item.nome} pode ter sido registrada. Fale com Tayanne ou Mikael antes de tentar de novo.` } : falha(error)
+      return { ...f, feitos }
+    }
+    feitos.push({ id: String(data), itens: [item] })
+  }
+  return { ok: true, feitos }
 }
 
 export type BilheteRemoto =
-  | { kind: 'gift'; id: string; guest: string; gift: string; gift_id: string; status: 'confirmed' | 'cancelled'; date: string }
+  | { kind: 'gift'; id: string; guest: string; gift: string; gifts?: { name: string; quantity: number }[]; status: 'confirmed' | 'cancelled'; date: string }
   | { kind: 'money'; id: string; guest: string; amount_cents: number; status: 'pending' | 'confirmed' | 'cancelled'; informed: boolean; date: string }
 export const buscarBilhete = (id: string) => rpc<BilheteRemoto | null>('get_ticket', { p_id: id })
 

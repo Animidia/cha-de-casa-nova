@@ -5,7 +5,8 @@ import { corDe, restantes, textoDisponivel, type Presente } from '../lib/present
 import { Peca } from './Peca'
 
 export function Cartao({ p, transicao }: { p: Presente; transicao?: boolean }) {
-  const { escolher } = useCasa()
+  const { escolher, lista, porNaLista } = useCasa()
+  const na = lista[p.id] ?? 0
   const livre = restantes(p) > 0
   return (
     <li className={`presente${livre ? '' : ' escolhido'}`} style={transicao ? { viewTransitionName: `p-${p.id}` } as CSSProperties : undefined}>
@@ -16,7 +17,10 @@ export function Cartao({ p, transicao }: { p: Presente; transicao?: boolean }) {
         <p className="presente-saldo">{textoDisponivel(p)}</p>
         {p.centavos && <p>Valor de referência: {reais(p.centavos)}</p>}
       </div>
-      {livre && <button type="button" className="link reservar" onClick={() => escolher(p)} aria-label={`Presentear com ${p.nome}`}>Presentear</button>}
+      {livre && <div className="presente-acoes">
+        <button type="button" className="link reservar" onClick={() => escolher(p)} aria-label={`Presentear com ${p.nome}`}>Presentear</button>
+        <button type="button" className="por-lista" aria-pressed={na > 0} onClick={() => porNaLista(p.id, na ? 0 : 1)} aria-label={`${na ? 'Na lista' : 'Pôr na lista'}: ${p.nome}`}>{na ? `Na lista${na > 1 ? ` (${na})` : ''}` : 'Pôr na lista'}</button>
+      </div>}
     </li>
   )
 }

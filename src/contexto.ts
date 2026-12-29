@@ -9,6 +9,8 @@ export type Contexto = {
   aberto: boolean | null
   bilhetes: BilheteLocal[]; guardar: (b: BilheteLocal) => void
   escolher: (p: Presente) => void
+  /** Minha lista: ainda não reserva nada, só guarda a escolha neste aparelho */
+  lista: Record<string, number>; porNaLista: (id: string, qtd: number) => void; esvaziar: (ids: string[]) => void
 }
 export const Ctx = createContext<Contexto | null>(null)
 export const useCasa = () => useContext(Ctx)!

@@ -1,5 +1,5 @@
 /** O que fica guardado só no aparelho do convidado. Tudo aqui pode falhar sem quebrar o site. */
-export type BilheteLocal = { id: string; tipo: 'gift' | 'money'; titulo: string; presenteId?: string; convidado?: string; data?: string }
+export type BilheteLocal = { id: string; tipo: 'gift' | 'money'; titulo: string; presenteId?: string; presenteIds?: string[]; convidado?: string; data?: string }
 const CHAVE = 'cha-tm-bilhetes-2', ANTIGA = 'cha-tm-bilhetes'
 
 function ler<T>(k: string, padrao: T): T { try { return JSON.parse(localStorage.getItem(k) ?? 'null') ?? padrao } catch { return padrao } }
@@ -14,6 +14,9 @@ export function lerBilhetes(): BilheteLocal[] {
 export function guardarBilhete(b: BilheteLocal): BilheteLocal[] {
   const lista = [...lerBilhetes().filter(x => x.id !== b.id), b]; gravar(CHAVE, lista); return lista
 }
+/** Minha lista: quantidade escolhida de cada presente, por identificador. */
+export const lerLista = () => ler<Record<string, number>>('cha-tm-lista', {})
+export const gravarLista = (l: Record<string, number>) => gravar('cha-tm-lista', l)
 export function visitante(): string {
   const v = ler<string>('cha-tm-visitante', ''); if (v) return v
   const n = crypto.randomUUID(); gravar('cha-tm-visitante', n); return n

@@ -2,8 +2,8 @@ import { useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
 
 /** Rotas com # funcionam em qualquer hospedagem, sem configurar o servidor. */
-export type Pagina = 'inicio' | 'casa' | 'presentes' | 'cofrinho' | 'mural' | 'bilhete' | 'painel'
-const PAGINAS: Pagina[] = ['inicio', 'casa', 'presentes', 'cofrinho', 'mural', 'bilhete', 'painel']
+export type Pagina = 'inicio' | 'casa' | 'presentes' | 'cofrinho' | 'mural' | 'lista' | 'bilhete' | 'painel'
+const PAGINAS: Pagina[] = ['inicio', 'casa', 'presentes', 'cofrinho', 'mural', 'lista', 'bilhete', 'painel']
 
 const ler = () => location.hash.replace(/^#\/?/, '')
 let atual = ler()

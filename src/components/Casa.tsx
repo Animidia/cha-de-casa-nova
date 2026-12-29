@@ -79,7 +79,7 @@ export function Casa() {
 }
 
 function Ambiente({ sala, lista }: { sala: Ambiente; lista: Presente[] }) {
-  const { escolher } = useCasa()
+  const { escolher, lista: minha } = useCasa()
   const { luz, marcadores } = useSite()
   const c = SALAS[sala]
   const rolo = useRef<HTMLDivElement>(null)
@@ -93,14 +93,14 @@ function Ambiente({ sala, lista }: { sala: Ambiente; lista: Presente[] }) {
           <img src={`/img/casa/sala-${sala}.webp`} alt={`${AMBIENTES[sala]} em maquete`} decoding="async" />
           {comPeca.map(({ p, slug }) => corDe(p) > 0 && <Cor key={p.id} slug={slug} cor={corDe(p)} sala={c} />)}
           {comPeca.map(({ p, slug }) => (
-            <button type="button" key={p.id} className={`objeto${restantes(p) ? '' : ' reservado'}${marcadores ? '' : ' sem-marca'}`} style={lugar(slug, c)} onClick={() => escolher(p)}
-              aria-label={`${p.nome}, ${textoDisponivel(p).toLowerCase()}`}><span>{p.nome}</span></button>
+            <button type="button" key={p.id} className={`objeto${restantes(p) ? '' : ' reservado'}${minha[p.id] ? ' na-lista' : ''}${marcadores ? '' : ' sem-marca'}`} style={lugar(slug, c)} onClick={() => escolher(p)}
+              aria-label={`${p.nome}, ${textoDisponivel(p).toLowerCase()}${minha[p.id] ? ', na sua lista' : ''}`}><span>{p.nome}</span></button>
           ))}
           {sala === 'sala' && <a className="objeto cofre" href="#/cofrinho" style={lugar('porquinho', c)} aria-label="Cofrinho dos Sonhos"><span>Cofrinho dos Sonhos</span></a>}
         </div>
       </div>
       <ul className="ambiente-lista" aria-label={`Presentes: ${AMBIENTES[sala]}`}>
-        {lista.map(p => <li key={p.id} className={restantes(p) ? '' : 'reservado'}><button type="button" onClick={() => escolher(p)}><b>{p.nome}</b><span>{textoDisponivel(p)}</span></button></li>)}
+        {lista.map(p => <li key={p.id} className={restantes(p) ? '' : 'reservado'}><button type="button" onClick={() => escolher(p)}><b>{p.nome}</b><span>{minha[p.id] ? 'Na sua lista' : textoDisponivel(p)}</span></button></li>)}
       </ul>
     </div>
   )

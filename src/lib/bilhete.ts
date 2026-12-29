@@ -1,14 +1,17 @@
 import { codigo, dataCurta, reais } from './formato'
 
-export type DadosBilhete = { tipo: 'gift' | 'money'; id: string; convidado: string; data: string; presente?: string; centavos?: number }
+export type DadosBilhete = { tipo: 'gift' | 'money'; id: string; convidado: string; data: string; presentes?: string[]; centavos?: number }
 
 export const TEXTO = {
   gift: { titulo: 'Um pedacinho do nosso lar.', corpo: ['Obrigado por fazer parte dessa história!', 'Sua escolha foi recebida com muito carinho. Em breve, esse presente fará parte de um cantinho especial do nosso novo lar.'] },
+  varios: { titulo: 'Um pedacinho do nosso lar.', corpo: ['Obrigado por fazer parte dessa história!', 'Suas escolhas foram recebidas com muito carinho. Em breve, esses presentes farão parte de cantinhos especiais do nosso novo lar.'] },
   money: { titulo: 'Você ajudou a construir nosso sonho.', corpo: ['Obrigado por contribuir com um pedacinho do nosso novo lar. Seu carinho fará parte dessa nova etapa e estará presente em cada cantinho da nossa história.'] },
 }
+export const textoDo = (b: DadosBilhete) => TEXTO[b.tipo === 'gift' && (b.presentes?.length ?? 0) > 1 ? 'varios' : b.tipo]
+export const comQtd = (nome: string, qtd: number) => qtd > 1 ? `${nome} (${qtd})` : nome
 export const linhasDo = (b: DadosBilhete): [string, string][] => [
   ['Nome', b.convidado],
-  b.tipo === 'gift' ? ['Presente', b.presente ?? ''] : ['Valor confirmado', reais(b.centavos ?? 0)],
+  b.tipo === 'gift' ? [(b.presentes?.length ?? 0) > 1 ? 'Presentes' : 'Presente', (b.presentes ?? []).join(', ')] : ['Valor confirmado', reais(b.centavos ?? 0)],
   ['Data', dataCurta(b.data)],
   [b.tipo === 'gift' ? 'Código da reserva' : 'Código da contribuição', codigo(b.id)],
 ]
@@ -31,15 +34,24 @@ async function desenhar(b: DadosBilhete): Promise<HTMLCanvasElement> {
     for (const p of t.split(' ')) { const n = l ? `${l} ${p}` : p; if (l && x.measureText(n).width > L - 2 * M) { x.fillText(l, M, y); y += alt; l = p } else l = n }
     x.fillText(l, M, y); y += alt
   }
-  texto(TEXTO[b.tipo].titulo, `92px ${S}`, 90, '#263b32'); y += 14
-  for (const p of TEXTO[b.tipo].corpo) { texto(p, `450 32px ${N}`, 50, '#263b32'); y += 14 }
-  y = Math.max(y + 24, 1130)
-  for (const [k, v] of linhasDo(b)) {
+  texto(textoDo(b).titulo, `92px ${S}`, 90, '#263b32'); y += 14
+  for (const p of textoDo(b).corpo) { texto(p, `450 32px ${N}`, 50, '#263b32'); y += 14 }
+  // Lista longa de presentes: letra menor e até seis linhas
+  const larg = L - 2 * M - 380
+  const quebrar = (t: string, fonte: string, max: number) => {
+    x.font = fonte; const saida: string[] = []; let l = ''
+    for (const p of t.split(' ')) { const n = l ? `${l} ${p}` : p; if (l && x.measureText(n).width > larg) { saida.push(l); l = p } else l = n }
+    saida.push(l); if (saida.length > max) { saida.length = max; saida[max - 1] += '…' }
+    return saida
+  }
+  const linhas = linhasDo(b).map(([k, v]) => { const g = quebrar(v, `46px ${S}`, 9); return g.length < 2 ? { k, l: g, t: 46, a: 46 } : { k, l: quebrar(v, `36px ${S}`, 6), t: 36, a: 40 } })
+  const altura = linhas.reduce((s, r) => s + 30 + r.a * r.l.length, 0)
+  y = Math.max(y + 24, Math.min(1130, A - 280 - altura))
+  for (const { k, l, t, a } of linhas) {
     x.fillStyle = '#d8c9b2'; x.fillRect(M, y - 42, L - 2 * M, 2)
     x.font = `450 28px ${N}`; x.fillStyle = '#525e47'; x.fillText(k, M, y + 4)
-    x.font = `46px ${S}`; x.fillStyle = '#263b32'; let t = v
-    while (x.measureText(t).width > L - 2 * M - 380 && t.length > 4) t = `${t.slice(0, -2)}…`
-    x.fillText(t, M + 380, y + 8); y += 76
+    x.font = `${t}px ${S}`; x.fillStyle = '#263b32'
+    l.forEach((linha, i) => x.fillText(linha, M + 380, y + 8 + i * a)); y += 30 + a * l.length
   }
   x.font = `italic 66px ${S}`; x.fillText('Tayanne & Mikael', M, A - 190)
   x.font = `450 28px ${N}`; x.fillStyle = '#525e47'; x.fillText('A casa que construímos juntos.', M, A - 138)

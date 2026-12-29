@@ -2,7 +2,7 @@
   @page { size: A5; margin: 1cm; }
   body { background: none; }
   .reserva::backdrop { display: none; }
-  .cabecalho, .rodape, .pular, .fechar, .bilhete-acoes, .reserva-peca, .pagina-bilhete > :not(.pagina-bilhete-lado) { display: none !important; }
+  .cabecalho, .rodape, .pular, .fechar, .bilhete-acoes, .reserva-peca, .barra-lista, .pagina-bilhete-lado > :not(.bilhete), .pagina-bilhete > :not(.pagina-bilhete-lado) { display: none !important; }
   body:has(dialog[open]) main { display: none; }
   .reserva, .reserva-corpo, .reserva-lado, .pagina, .pagina-bilhete-lado { display: block !important; position: static !important; max-width: none; max-height: none; width: 100%; min-height: 0; padding: 0; background: none; animation: none !important; overflow: visible; }
   .bilhete { animation: none !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; break-inside: avoid; }

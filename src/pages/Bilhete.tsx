@@ -4,7 +4,7 @@ import { Peca } from '../components/Peca'
 import { useSite } from '../config/site'
 import { useCasa } from '../contexto'
 import { buscarBilhete, type BilheteRemoto } from '../lib/api'
-import type { DadosBilhete } from '../lib/bilhete'
+import { comQtd, type DadosBilhete } from '../lib/bilhete'
 import { reais } from '../lib/formato'
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
@@ -20,7 +20,7 @@ export default function PaginaBilhete({ id }: { id: string }) {
     if (aberto === null) return
     let vivo = true; setE('lendo')
     const local = bilhetes.find(b => b.id === id && b.tipo === 'gift' && b.convidado)
-    if (!aberto) { setE(local ? { kind: 'gift', id, guest: local.convidado!, gift: local.titulo, gift_id: '', status: 'confirmed', date: local.data ?? new Date().toISOString() } : 'nada'); return }
+    if (!aberto) { setE(local ? { kind: 'gift', id, guest: local.convidado!, gift: local.titulo, status: 'confirmed', date: local.data ?? new Date().toISOString() } : 'nada'); return }
     void buscarBilhete(id).then(r => { if (vivo) setE(!r.ok ? { erro: r.mensagem } : r.dado ?? 'nada') })
     return () => { vivo = false }
   }, [id, aberto, vez, bilhetes])
@@ -37,11 +37,12 @@ export default function PaginaBilhete({ id }: { id: string }) {
       <div className="acoes"><button type="button" className="botao" onClick={() => setVez(v => v + 1)}>Verificar de novo</button></div>
     </div>
   )
-  const b: DadosBilhete = e.kind === 'gift' ? { tipo: 'gift', id: e.id, convidado: e.guest, data: e.date, presente: e.gift } : { tipo: 'money', id: e.id, convidado: e.guest, data: e.date, centavos: e.amount_cents }
+  const b: DadosBilhete = e.kind === 'gift' ? { tipo: 'gift', id: e.id, convidado: e.guest, data: e.date, presentes: e.gifts?.map(g => comQtd(g.name, g.quantity)) ?? [e.gift] } : { tipo: 'money', id: e.id, convidado: e.guest, data: e.date, centavos: e.amount_cents }
+  const pecas = e.kind === 'gift' ? (e.gifts?.map(g => g.name) ?? [e.gift]).slice(0, 4) : []
   return (
     <section className="pagina pagina-bilhete">
       <div className="pagina-bilhete-lado"><Bilhete titulo="h1" b={b} comLink={aberto === true} /></div>
-      {b.tipo === 'gift' ? <Peca nome={b.presente ?? ''} cor={1} /> : <img src="/img/porquinho-salvia.webp" width={770} height={610} alt="" />}
+      {b.tipo === 'gift' ? <div className={`bilhete-pecas${pecas.length > 1 ? ' varias' : ''}`}>{pecas.map(n => <Peca key={n} nome={n} cor={1} />)}</div> : <img src="/img/porquinho-salvia.webp" width={770} height={610} alt="" />}
     </section>
   )
 }
