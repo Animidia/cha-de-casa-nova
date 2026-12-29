@@ -251,3 +251,14 @@
   .marca { font-size: 1.5rem; }
   .ver-lista, .abrir-menu { font-size: .82rem; }
 }
+
+
+/* Fallbacks para navegadores móveis que ainda não implementam unidades dinâmicas. */
+@supports not (height: 100svh) {
+  .abertura-quadro, .final-quadro { height: 100vh; }
+  .ambiente-cena { --alt: min(72vh, 34rem); }
+}
+@media (max-width: 63.99rem) and (orientation: portrait) {
+  .abertura-quadro { min-height: 0; }
+  .abertura-casa { min-height: 0; }
+}

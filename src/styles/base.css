@@ -69,3 +69,61 @@ dd { margin: 0; }
   .marca { flex: 0 0 auto; }
   .ver-lista { margin-left: auto; font-size: .875rem; }
 }
+
+
+
+/* BUILD — Mobile compatibility: safe areas, fallbacks and touch ergonomics. */
+html { scroll-padding-top: calc(4.5rem + env(safe-area-inset-top, 0px)); }
+.cabecalho {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: max(var(--margem), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--margem), env(safe-area-inset-right, 0px));
+}
+.menu { height: 100vh; height: 100dvh; padding-bottom: max(var(--e4), env(safe-area-inset-bottom, 0px)); }
+.reserva { max-height: 94vh; max-height: 94dvh; padding-bottom: env(safe-area-inset-bottom, 0px); }
+.barra-lista { padding-bottom: max(.7rem, env(safe-area-inset-bottom, 0px)); }
+button, a, input, select, textarea { touch-action: manipulation; }
+button, a { -webkit-tap-highlight-color: transparent; }
+@media (max-width: 63.99rem) {
+  .pagina { padding-top: max(6.5rem, calc(4.5rem + env(safe-area-inset-top, 0px))); }
+  .filtros { top: calc(4.5rem + env(safe-area-inset-top, 0px)); }
+  .grade { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.5rem, 5vw, 2.5rem) clamp(.75rem, 3vw, 1.25rem); }
+  .grade > .presente:nth-child(7n + 1) { grid-column: 1 / -1; }
+  .presente h3 { overflow-wrap: anywhere; }
+  .reserva { width: 100%; max-width: 100%; margin: auto 0 0; }
+}
+@media (max-width: 40rem) {
+  .cabecalho { height: calc(4rem + env(safe-area-inset-top, 0px)); }
+  .marca { font-size: clamp(1.35rem, 6vw, 1.65rem); }
+  .ver-lista { margin-right: 0; }
+  .abrir-menu { min-width: 2.75rem; min-height: 2.75rem; }
+  .abertura-nomes { font-size: clamp(3.2rem, 15.2vw, 5.7rem); }
+  .abertura-nomes > span { letter-spacing: -.055em; }
+  .abertura-lado .botao, .acoes .botao { min-height: 3rem; }
+  .vitrine-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .barra-lista { padding-left: max(1rem, env(safe-area-inset-left, 0px)); padding-right: max(1rem, env(safe-area-inset-right, 0px)); }
+  .barra-lista .botao { min-height: 2.75rem; padding-inline: .8rem; font-size: .875rem; }
+  .reserva-corpo { grid-template-columns: minmax(0, 1fr); }
+  .reserva-peca { height: clamp(10rem, 32svh, 16rem); }
+  .reserva-lado { padding-left: max(1.25rem, env(safe-area-inset-left, 0px)); padding-right: max(1.25rem, env(safe-area-inset-right, 0px)); }
+  .bilhete-casa { width: 100%; }
+  .lista-itens li { grid-template-columns: 4.5rem minmax(0, 1fr); gap: .4rem .8rem; }
+}
+@media (max-width: 22.5rem) {
+  .cabecalho { gap: .45rem; }
+  .marca { font-size: 1.3rem; }
+  .ver-lista { font-size: .76rem; }
+  .abrir-menu { font-size: .76rem; }
+  .abertura-nomes { font-size: clamp(2.8rem, 14.5vw, 3.25rem); }
+  .grade { gap: 1.5rem .65rem; }
+  .presente h3 { font-size: 1.2rem; }
+}
+@media (hover: none) and (pointer: coarse) {
+  .objeto > span { opacity: 1; transform: translate(-50%, 0); }
+  .link, .filtros-lista button, .casa-ambientes button { min-height: 2.9rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .abertura, .final { height: auto; }
+  .abertura-quadro, .final-quadro { position: relative; }
+  .final-pronta { opacity: 1; }
+}

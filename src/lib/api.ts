@@ -1,5 +1,6 @@
 import { definirSite, PADRAO, TEXTOS } from '../config/site'
 import { supabase } from './supabase'
+import { gerarId } from './local'
 
 export type Resposta<T> = { ok: true; dado: T } | { ok: false; mensagem: string; semRede?: boolean }
 type ErroBanco = { code?: string; message: string }
@@ -75,7 +76,7 @@ async function umPorUm(itens: ItemReserva[], convidado: string, pedido: string):
   const feitos: Feito[] = []
   for (const [n, item] of itens.flatMap(i => Array<ItemReserva>(i.qtd).fill({ ...i, qtd: 1 })).entries()) {
     const chave = `${pedido}:${n}`
-    if (!pedidos.has(chave)) pedidos.set(chave, crypto.randomUUID())
+    if (!pedidos.has(chave)) pedidos.set(chave, gerarId())
     const base = { p_gift_id: item.id, p_guest_name: convidado, p_quantity: 1 }
     let { data, error } = await insistir('reserve_gift', { ...base, p_request_id: pedidos.get(chave) })
     const antiga = error?.code === 'PGRST202'
