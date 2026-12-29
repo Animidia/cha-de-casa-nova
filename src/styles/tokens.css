@@ -1,0 +1,41 @@
+/* Design system: única fonte de cor, tipo, espaço e movimento. */
+:root {
+  /* cor */
+  --marfim: #f7f4ec;
+  --linho: #eee8db;
+  --areia: #d9cfbd;
+  --salvia: #b8b79c;
+  --oliva: #858b70;
+  --oliva-texto: #5d6549;
+  --mata: #354638;
+  --mata-funda: #25372d;
+  --erro: #8a3b2a;
+
+  /* tipo */
+  --serifa: 'Instrument Serif', 'Times New Roman', serif;
+  --sans: 'Manrope Variable', system-ui, sans-serif;
+  --t-monumental: clamp(6rem, 17.5vw, 21rem);
+  --t-titulo: clamp(3.4rem, 9vw, 9.5rem);
+  --t-frase: clamp(2.7rem, 6vw, 6.2rem);
+  --t-carta: clamp(1.95rem, 3.9vw, 3.9rem);
+  --t-peca: clamp(1.35rem, 1.9vw, 1.9rem);
+  --t-corpo: 1.0625rem;
+  --t-nota: .9375rem;
+
+  /* espaço e grade */
+  --e1: .5rem; --e2: 1rem; --e3: 1.5rem; --e4: 2.5rem; --e5: 4rem;
+  --secao: clamp(6rem, 13vw, 13rem);
+  --margem: clamp(1.25rem, 4.5vw, 5rem);
+  --vao: clamp(1rem, 2.2vw, 2.25rem);
+
+  /* contorno: só o arco é curvo */
+  --arco: 50vw 50vw 0 0;
+  --fio: 1px solid color-mix(in srgb, var(--mata) 24%, transparent);
+
+  /* movimento */
+  --curva: cubic-bezier(.22, .8, .24, 1);
+  --rapido: .25s;
+  --medio: .7s;
+  --lento: 1.6s;
+}
+/* Pontos de virada: 48rem (tablet) e 64rem (desktop). */

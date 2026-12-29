@@ -1,48 +1,57 @@
-# Chá de Casa Nova — Tayanne & Mikael
+# Chá de casa nova de Tayanne & Mikael
 
-Site para o chá de casa nova em **08/01/2027**, no **Condomínio Ferrazzi — São Luís/MA**.
+Site do chá de casa nova: **15/01/2027**, Condomínio Ferrazzi, São Luís/MA.
 
-## Stack
-- React 18 + TypeScript + Vite
-- Supabase JS v2
-- CSS responsivo, mobile-first
+## Conceito (BUILD 003)
+
+**A casa em maquete.** O convite se abre por um arco e a rolagem leva o convidado para dentro da sala. Os presentes são peças de gesso; quando alguém escolhe um, ele ganha a cor sálvia. No fim, a mesma sala da entrada aparece pronta.
+
+As imagens são renderizações originais, feitas com os scripts de `tools/maquete` (Blender). Eles não entram no site publicado.
+
+## Onde mudar as coisas
+
+| Para mudar | Arquivo |
+| --- | --- |
+| Data, horário, local, mapa, texto do convite | `src/config/evento.ts` |
+| Cores, letras, espaços, velocidade das animações | `src/styles/tokens.css` |
+| Presentes e quantidades | tabela `gifts` no Supabase |
+| Ligação entre nome do presente e imagem | `src/lib/presentes.ts` |
+
+Um presente novo sem imagem própria aparece com sua inicial até ganhar uma peça.
+
+## Estrutura
+
+- `src/components`: uma parte da página por arquivo (Entrada, Carta, Contagem, Local, Catalogo, Reserva, Encerramento)
+- `src/hooks`: catálogo em tempo real e animações de rolagem
+- `src/lib`: Supabase, reserva, bilhete e regras do catálogo, com testes
+- `supabase/migrations`: banco (sem alterações na BUILD 003)
 
 ## Desenvolvimento
+
 ```bash
 npm install
-cp .env.example .env.local
+cp .env.example .env.local   # preencha a chave publishable/anon
 npm run dev
+npm test
+npm run build
 ```
-Configure `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` com a URL e a chave publicável do projeto CASA NOVA. Nunca exponha a chave `service_role` no navegador.
 
-## BUILD 002 — Supabase & reservas transacionais
-- Catálogo e categorias carregados do Supabase.
-- Disponibilidade sincronizada por Supabase Realtime.
-- Reserva via RPC transacional com bloqueio da linha do presente.
-- Bilhete com identificador da reserva.
-- Seed idempotente do catálogo inicial com quantidades para itens repetíveis.
-- Reservas sem leitura pública; sem INSERT/UPDATE direto pelo navegador.
+## Supabase (projeto CASA NOVA, `nhkdspiqyveiqepzmaem`)
 
-## Migrações
-Execute no SQL Editor do projeto `nhkdspiqyveiqepzmaem`, nesta ordem:
-1. `supabase/migrations/202612280001_initial_schema.sql`
-2. `supabase/migrations/202612280002_transactional_reservations.sql`
+Migrações, nesta ordem:
+1. `202612280001_initial_schema.sql`
+2. `202612280002_transactional_reservations.sql`
 
-A função `public.reserve_gift` usa privilégios controlados para gravar reservas: execute foi revogado de PUBLIC e authenticated e concedido somente a anon. O corpo valida nome, quantidade, disponibilidade e faz lock da linha antes de incrementar o contador. Não há endpoint público para listar nomes de convidados.
-
-## Variáveis de ambiente
-No Cloudflare Pages, configure:
-- `VITE_SUPABASE_URL=https://nhkdspiqyveiqepzmaem.supabase.co`
-- `VITE_SUPABASE_ANON_KEY` = chave publishable/anon do projeto.
-
-Nunca configure service_role no frontend.
+A única escrita pública é a RPC `reserve_gift`, que trava a linha do presente antes de reservar. Visitantes não leem a tabela de reservas. Nunca use a chave `service_role` no site.
 
 ## Cloudflare Pages
+
 - Build command: `npm run build`
 - Output directory: `dist`
-- Root directory: `/`
+- Variáveis: `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`
+- Opcional: `VITE_SITE_URL`, se houver domínio próprio (usada na prévia do link no WhatsApp)
 
-## Limites conhecidos desta build
-- A integração de catálogo/reservas está implementada, mas só funcionará depois de aplicar as duas migrações e configurar as variáveis.
-- Painel administrativo, cancelamento/estorno, proteção anti-spam/rate limiting e testes automatizados de concorrência ficam para a próxima etapa.
-- O bilhete é exibido após a resposta de sucesso da RPC; não é prova de pagamento ou entrega.
+## Limites conhecidos
+
+- Não há painel administrativo nem cancelamento pelo site: use o painel do Supabase. Ao cancelar uma reserva, diminua também `quantity_reserved` do presente.
+- Não há proteção contra reservas em massa feitas por robôs.

@@ -1,0 +1,59 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; scroll-padding-top: 4.5rem; }
+body { background: var(--marfim); color: var(--mata-funda); font: 450 var(--t-corpo)/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+body:has(dialog[open]) { overflow: hidden; }
+img, svg { display: block; max-width: 100%; }
+img { height: auto; }
+h1, h2, h3 { font-family: var(--serifa); font-weight: 400; line-height: 1; text-wrap: balance; }
+h2 { font-size: var(--t-titulo); letter-spacing: -.025em; line-height: .9; }
+a { color: inherit; }
+button, input { font: inherit; color: inherit; border-radius: 0; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+ul { list-style: none; padding: 0; }
+dt { color: var(--oliva-texto); font-size: var(--t-nota); }
+dd { margin: 0; }
+::selection { background: var(--salvia); }
+:focus-visible { outline: 2px solid var(--mata); outline-offset: 4px; }
+
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pular { position: fixed; z-index: 30; top: 0; left: var(--margem); padding: .75rem 1.25rem; background: var(--mata-funda); color: var(--marfim); transform: translateY(-110%); }
+.pular:focus { transform: none; }
+
+/* Ação principal: a cor sobe por dentro do botão, como tinta */
+.botao { display: inline-flex; align-items: center; justify-content: center; min-height: 3.25rem; padding: .8rem 1.75rem; background: linear-gradient(var(--oliva-texto) 0 0) 0 100% / 100% 0 no-repeat var(--mata-funda); color: var(--marfim); text-decoration: none; font-weight: 600; transition: background-size var(--medio) var(--curva); }
+.botao:hover { background-size: 100% 100%; }
+.botao:disabled { opacity: .6; cursor: progress; }
+.link { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .35em; transition: text-underline-offset var(--rapido) var(--curva); }
+.link:hover { text-underline-offset: .55em; }
+.acoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2) var(--e3); }
+.aviso { padding: var(--e4) 0; max-width: 44ch; }
+.aviso .link { min-height: 0; }
+
+/* Cabeçalho */
+.cabecalho { position: fixed; z-index: 10; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; height: 4.5rem; padding-inline: var(--margem); transition: transform .5s var(--curva), background-color .5s; }
+.cabecalho.solido { background: var(--marfim); }
+.cabecalho.oculto:not(:focus-within) { transform: translateY(-100%); }
+.marca { font: 400 1.75rem/1 var(--serifa); text-decoration: none; padding: .5rem 0; }
+.nav { display: none; gap: 2.25rem; }
+.nav a, .abrir-menu { font-size: var(--t-nota); font-weight: 600; text-decoration: none; padding: .75rem 0; }
+.nav a { background: linear-gradient(currentColor 0 0) 0 70% / 0 1px no-repeat; transition: background-size var(--medio) var(--curva); }
+.nav a:hover { background-size: 100% 1px; }
+@media (min-width: 48rem) { .nav { display: flex; } .cabecalho > .abrir-menu { display: none; } }
+
+.menu { width: 100%; height: 100dvh; max-width: none; max-height: none; border: 0; padding: 0 var(--margem) var(--e4); background: var(--mata-funda); color: var(--marfim); }
+.menu[open] { display: flex; flex-direction: column; justify-content: space-between; animation: descer .7s var(--curva); }
+.menu .abrir-menu { align-self: flex-end; height: 4.5rem; }
+.menu nav a { display: block; font: 400 clamp(3.6rem, 19vw, 6rem)/1 var(--serifa); letter-spacing: -.02em; text-decoration: none; padding: .06em 0; }
+.menu :focus-visible, .contagem :focus-visible { outline-color: var(--marfim); }
+@keyframes descer { from { clip-path: inset(0 0 100%); } to { clip-path: inset(0); } }
+
+/* Ramo: --p faz a haste crescer e as folhas abrirem em sequência */
+.ramo { overflow: visible; }
+.ramo-haste { fill: none; stroke: var(--oliva); stroke-width: 2; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--p, 1)); }
+.ramo-folha { fill: var(--salvia); transform: scale(clamp(0, (var(--p, 1) - var(--i) * .8) * 6, 1)); }
+.ramo g:nth-of-type(3n) .ramo-folha { fill: var(--oliva); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+}
