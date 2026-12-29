@@ -153,3 +153,101 @@
   .final-quadro { position: relative; }
   .final-pronta { opacity: 1; }
 }
+
+
+/* ——— Responsividade editorial: celulares e tablets em retrato ——— */
+@media (max-width: 63.99rem) and (orientation: portrait) {
+  .abertura {
+    height: auto;
+    min-height: 0;
+    padding-bottom: clamp(2.5rem, 7vw, 4rem);
+  }
+  .abertura-quadro {
+    position: relative;
+    top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    padding: clamp(6.25rem, 13vw, 8rem) var(--margem) 0;
+    --s: 1;
+  }
+  .abertura-nomes {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    font-size: clamp(4.25rem, 15.8vw, 8.4rem);
+    line-height: .78;
+    letter-spacing: -.045em;
+    opacity: 1;
+  }
+  .abertura-nomes > span {
+    overflow: visible;
+    white-space: nowrap;
+    padding: .06em .025em .13em;
+    margin: 0 -.025em;
+  }
+  .abertura-nomes > span:last-child { text-align: right; }
+  .abertura-nomes i { animation: none; }
+  .abertura h1 {
+    position: relative;
+    inset: auto;
+    width: min(100%, 13em);
+    margin-top: clamp(1.5rem, 5vw, 2.5rem);
+    font-size: clamp(2.25rem, 7.6vw, 4rem);
+    line-height: .98;
+    opacity: 1;
+  }
+  .abertura-lado {
+    position: relative;
+    inset: auto;
+    width: min(100%, 34rem);
+    margin-top: clamp(1.5rem, 4vw, 2rem);
+    font-size: clamp(.94rem, 2vw, 1.08rem);
+    line-height: 1.55;
+    opacity: 1;
+  }
+  .abertura-lado > p:first-child { display: block; margin-bottom: .85rem; }
+  .abertura-data { max-width: 34rem; overflow-wrap: anywhere; }
+  .abertura-lado .botao { margin-top: 1.1rem; }
+  .abertura-casa {
+    position: relative;
+    inset: auto;
+    width: calc(100% + 2 * var(--margem));
+    max-width: 56rem;
+    margin: clamp(2rem, 6vw, 3rem) calc(-1 * var(--margem)) 0;
+    transform: none;
+  }
+  .abertura-casa .casa-imagem { width: 100%; }
+  .abertura-casa .casa-imagem > img:first-child { width: 100%; height: auto; }
+  .abertura-casa .casa-imagem { animation: none; }
+}
+
+/* Tablets em paisagem: manter a composição panorâmica sem cortes. */
+@media (min-width: 48rem) and (max-width: 63.99rem) and (orientation: landscape) {
+  .abertura-quadro { min-height: 32rem; }
+  .abertura-nomes { font-size: min(14vw, 28svh); }
+  .abertura-casa { width: min(58vw, 92svh); }
+}
+
+/* Maquete e navegação: evitar overflow em telas estreitas. */
+@media (max-width: 40rem) {
+  .palco { overflow: clip; }
+  .palco-casa { width: 100%; margin-left: 0; }
+  .ambiente span { max-width: 8.5rem; white-space: normal; }
+  .ambiente-cena { --alt: min(72svh, 34rem); }
+  .contagem-dias { flex-wrap: wrap; }
+  .contagem-dias .numero { font-size: clamp(8rem, 36vw, 13rem); }
+  .local dl { grid-template-columns: minmax(0, 1fr); }
+  .rodape-nomes { font-size: clamp(4.3rem, 19vw, 7rem); white-space: normal; }
+}
+
+@media (max-width: 22.5rem) {
+  .abertura-nomes { font-size: clamp(3.65rem, 15.5vw, 4.25rem); }
+  .abertura h1 { font-size: 2rem; }
+  .cabecalho { gap: .65rem; }
+  .marca { font-size: 1.5rem; }
+  .ver-lista, .abrir-menu { font-size: .82rem; }
+}
