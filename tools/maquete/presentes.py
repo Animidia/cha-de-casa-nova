@@ -1,4 +1,4 @@
-"""Os 35 presentes como peças de maquete. Uso: python presentes.py SAIDA [slug ...]"""
+"""Os presentes como peças de maquete. Uso: python presentes.py SAIDA [slug ...]"""
 import sys,os,math; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 pi=math.pi
@@ -212,8 +212,34 @@ def cabides():
         y=-.55+i*.24; mt='a' if i!=2 else 'b'; z=.02
         g=[tube([(-.52,0,.62),(-.3,0,.75),(0,0,.92),(.3,0,.75),(.52,0,.62)],.026,mt),tube([(-.5,0,.615),(.5,0,.615)],.014,mt,smooth=False),tube([(0,0,.92),(0,0,1.02),(.055,0,1.08),(.05,0,1.17),(-.02,0,1.2),(-.07,0,1.15)],.009,'b')]
         group(g,(.02,y,.085),(0,0,.1*(i%2)-.05))
-IT={'airfryer':airfryer,'liquidificador':liquidificador,'chaleira':chaleira,'sanduicheira':sanduicheira,'micro-ondas':microondas,'bebedouro':bebedouro,'panela':panela,'panela-de-pressao':pressao,'utensilios':utensilios,'tabua':tabua,'potes':potes,'pratos':pratos,'talheres':talheres,'xicaras':xicaras,'copos':copos,'jarra':jarra,'garrafa-termica':garrafa,'escorredor':escorredor,'roupa-de-cama':cama,'lencol':lencol,'fronha':fronha,'travesseiro':travesseiro,'almofadas':almofadas,'tapete':tapete,'ventilador':ventilador,'vassoura':vassoura,'rodo':rodo,'balde':balde,'pano-de-prato':pano,'lixeira':lixeira,'escova-sanitaria':escova,'varal':varal,'pregadores':pregadores,'ferro':ferro,'cabides':cabides}
-VIEW={'talheres':(8,58),'tapete':(28,30),'roupa-de-cama':(32,28),'cabides':(52,14),'lencol':(24,22),'fronha':(24,26),'ferro':(-28,18),'pratos':(18,20),'pano-de-prato':(14,8),'rodo':(12,8),'vassoura':(12,8),'ventilador':(24,8),'balde':(20,24),'copos':(14,16)}
+def televisao():
+    box(1.5,.05,.86,(0,0,.14),'a',.018); box(1.44,.012,.8,(0,-.028,.17),'c',.006)
+    box(.5,.26,.03,(0,.02,0),'b',.012); box(.09,.05,.16,(0,.02,.02),'b',.01); cyl(.008,.01,(.68,-.03,.155),'b',(pi/2,0,0))
+def cuscuzeira():
+    vessel(.34,.36,.44,.02); ring(.365,.016,(0,0,.44),'b'); vessel(.35,.37,.4,.02,loc=(0,0,.45)); ring(.375,.016,(0,0,.85),'b')
+    lathe([(.375,.86),(.37,.89),(.25,1.0),(.1,1.05),(.001,1.055)]); lathe([(.045,1.05),(.035,1.09),(.075,1.13),(.065,1.16),(.001,1.165)],mt='b')
+    for z in(.3,.72):
+        for s in(-1,1): tube([(s*.35,-.1,z),(s*.48,-.085,z+.015),(s*.48,.085,z+.015),(s*.35,.1,z)],.024,'b')
+def concha_(x,rx,mt,h=0):
+    g=[tube([(0,0,1.28),(0,0,.35),(0,-.02,.24),(0,-.09,.2)],.017,mt),lathe([(.001,0),(.08,.015),(.145,.08),(.155,.13),(.145,.13),(.075,.03),(.001,.022)],(0,-.17,.08),mt),tube([(0,0,1.28),(0,-.02,1.35),(0,-.07,1.35),(0,-.08,1.3)],.015,mt)]
+    return group(g,(x,0,h),(0,rx,0))
+def suporte(L=.5):
+    tube([(-L,.03,1.33),(L,.03,1.33)],.02,'b',smooth=False)
+    for s in(-1,1): cyl(.035,.03,(s*L,.03,1.33),'b',(0,s*pi/2,0)); tube([(s*L*.9,.03,1.33),(s*L*.9,.2,1.33)],.014,'b',smooth=False)
+def conchas():
+    suporte(); concha_(-.26,0,'a'); concha_(.02,0,'b',.0); concha_(.3,0,'a')
+def espatulas():
+    suporte()
+    def e(x,w,h,mt,f):
+        g=[tube([(0,0,.45),(0,0,1.28)],.017,mt,smooth=False),tube([(0,0,1.28),(0,-.02,1.35),(0,-.07,1.35),(0,-.08,1.3)],.015,mt)]
+        pts=[(-w*.8,.46),(-w,.4),(-w,.46-h),(-w*.9,.44-h),(w*.9,.44-h),(w,.46-h),(w,.4),(w*.8,.46)]
+        g.append(poly(pts[::-1],.018,(0,.009,0),mt,(pi/2,0,0),.007))
+        if f:
+            for k in(-1,0,1): g.append(box(.022,.024,h*.6,(k*w*.5,-.002,.43-h*.82),'c',.008))
+        group(g,(x,0,0))
+    e(-.28,.105,.34,'a',False); e(.02,.12,.3,'b',True); e(.31,.085,.36,'a',False)
+IT={'airfryer':airfryer,'liquidificador':liquidificador,'chaleira':chaleira,'sanduicheira':sanduicheira,'micro-ondas':microondas,'bebedouro':bebedouro,'panela':panela,'panela-de-pressao':pressao,'utensilios':utensilios,'tabua':tabua,'potes':potes,'pratos':pratos,'talheres':talheres,'xicaras':xicaras,'copos':copos,'jarra':jarra,'garrafa-termica':garrafa,'escorredor':escorredor,'roupa-de-cama':cama,'lencol':lencol,'fronha':fronha,'travesseiro':travesseiro,'almofadas':almofadas,'tapete':tapete,'ventilador':ventilador,'vassoura':vassoura,'rodo':rodo,'balde':balde,'pano-de-prato':pano,'lixeira':lixeira,'escova-sanitaria':escova,'varal':varal,'pregadores':pregadores,'ferro':ferro,'cabides':cabides,'televisao':televisao,'cuscuzeira':cuscuzeira,'conchas':conchas,'espatulas':espatulas}
+VIEW={'televisao':(24,12),'conchas':(18,8),'espatulas':(18,8),'talheres':(8,58),'tapete':(28,30),'roupa-de-cama':(32,28),'cabides':(52,14),'lencol':(24,22),'fronha':(24,26),'ferro':(-28,18),'pratos':(18,20),'pano-de-prato':(14,8),'rodo':(12,8),'vassoura':(12,8),'ventilador':(24,8),'balde':(20,24),'copos':(14,16)}
 PAL={'gesso':dict(a='#efe8da',b='#d6c8b0',c='#a99c86',g='#f3eee2',leafp='#d6c8b0'),'salvia':dict(a='#8d9678',b='#e6dcc8',c='#354638',g='#a7af94',leafp='#e6dcc8')}
 def build(slug,pal,out,w=560,h=700,s=40):
     reset()
