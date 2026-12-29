@@ -13,7 +13,7 @@ const casaOuInicio = (r: string) => ['', 'inicio', 'casa'].includes(r.split('/')
 addEventListener('hashchange', () => {
   const nova = ler(); if (nova === atual) return
   const mesma = nova.split('/')[0] === atual.split('/')[0] || (casaOuInicio(nova) && casaOuInicio(atual))
-  const mudar = () => { atual = nova; flushSync(() => ouvintes.forEach(f => f())); if (!mesma) scrollTo({ top: 0, behavior: 'instant' }) }
+  const mudar = () => { atual = nova; flushSync(() => ouvintes.forEach(f => f())); if (!mesma) scrollTo({ top: 0, behavior: 'auto' }) }
   const d = document as Document & { startViewTransition?: (f: () => void) => { ready: Promise<void> } }
   if (!mesma && d.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) d.startViewTransition(mudar).ready.catch(() => {})
   else mudar()
