@@ -1,38 +1,27 @@
--- BUILD — Atualização das quantidades do catálogo de presentes
+-- BUILD — Atualização segura das quantidades do catálogo de presentes
 -- Alvo: projeto CASA NOVA (nhkdspiqyveiqepzmaem)
--- Ajusta somente quantity_total; reservas existentes são preservadas.
+-- Atualiza somente o estoque total. Nenhuma reserva existente é removida,
+-- cancelada ou alterada. Se já houver mais reservas que a nova meta,
+-- mantém o total no mínimo igual ao reservado para não invalidar escolhas.
 
-do $$
-declare
-  v record;
-begin
-  for v in
-    select g.name, g.quantity_reserved, x.quantity_total as nova_quantidade
-    from public.gifts g
-    join (values
-      ('Cabides', 3),
-      ('Roupa de cama de casal', 4),
-      ('Lençol', 4),
-      ('Toalha', 3),
-      ('Fronha', 4)
-    ) as x(name, quantity_total)
-      on lower(trim(g.name)) = lower(trim(x.name))
-  loop
-    if v.quantity_reserved > v.nova_quantidade then
-      raise exception 'Não foi possível reduzir % para %: já existem % unidades reservadas.',
-        v.name, v.nova_quantidade, v.quantity_reserved;
-    end if;
-  end loop;
-
-  update public.gifts g
-  set quantity_total = x.quantity_total,
-      updated_at = now()
-  from (values
+with metas(nome, quantidade) as (
+  values
     ('Cabides', 3),
     ('Roupa de cama de casal', 4),
     ('Lençol', 4),
     ('Toalha', 3),
+    ('Toalha de banho', 3),
     ('Fronha', 4)
-  ) as x(name, quantity_total)
-  where lower(trim(g.name)) = lower(trim(x.name));
-end $$;
+),
+alvos as (
+  select g.id,
+         greatest(g.quantity_reserved, m.quantidade) as novo_total
+  from public.gifts g
+  join metas m on lower(trim(g.name)) = lower(trim(m.nome))
+)
+update public.gifts g
+set quantity_total = a.novo_total,
+    updated_at = now()
+from alvos a
+where g.id = a.id
+  and g.quantity_total is distinct from a.novo_total;
